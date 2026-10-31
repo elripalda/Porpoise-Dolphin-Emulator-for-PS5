@@ -1291,7 +1291,8 @@ App::Action App::start_game(Game *g, const std::string &state, bool resume_asked
             return Action::None;
         }
     }
-    if (g && g->platform == "Wii" && eff.wii_setup_ask && !quick)
+    /* Real Wii Remotes (a DolphinBar) need no DualSense set-up. */
+    if (g && g->platform == "Wii" && eff.wii_setup_ask && !quick && eff.wii_source == 0)
     {
         open_wii_setup(g, true, state);
         return Action::None;
@@ -1387,6 +1388,7 @@ void App::open_wii_setup(Game *g, bool launch, const std::string &state)
     ws_controller_ = std::clamp(eff.wii_controller, 0, int(WiiControllerCount) - 1);
     ws_move_ = eff.wii_move;
     ws_nav_ = eff.wii_nav;
+    ws_real_ = eff.wii_source == 1;
     ws_ask_ = eff.wii_setup_ask;
     ws_step_ = kWsController;
     ws_row_ = 1; /* the Wii Remote */
@@ -1447,6 +1449,7 @@ void App::open_wii_setup_in_game(bool recalibrate_only)
     ws_point_ = 0;
     ws_still_from_ = -1;
     ws_pointing_ = false;
+    ws_real_ = menu_play_->wii_source == 1;
     ws_hold_from_ = -1;
     ws_note_.clear();
     ws_size_mode_ = 0;
@@ -1757,6 +1760,24 @@ App::Action App::update_wii_setup(bool up, bool down, bool left, bool right)
     {
         ws_ig_marks_ |= 1;
         porpoise::debuglog::app("hub: over the game, first update");
+    }
+    if (ws_real_)
+    {
+        /* Real Wii Remotes: a page to read; back with Circle or Cross, or
+         * Triangle for the DualSense's own setup (for when it plays the Wii
+         * Remote again). */
+        if (pressed(BtnTriangle))
+        {
+            sfx(Sound::DetailsFlip);
+            ws_real_ = false;
+            wii_setup_apply_pad();
+        }
+        else if (pressed(BtnCircle | BtnCross))
+        {
+            sfx(Sound::DetailsFlip);
+            close_wii_setup();
+        }
+        return Action::None;
     }
     const Motion m = porpoise::pad::snapshot(0).motion;
     const float turning = std::sqrt(m.gyro[0] * m.gyro[0] + m.gyro[1] * m.gyro[1] + m.gyro[2] * m.gyro[2]);
@@ -2181,6 +2202,11 @@ App::Action App::update_wii_setup(bool up, bool down, bool left, bool right)
 
 void App::draw_wii_setup(double time)
 {
+    if (ws_real_)
+    {
+        draw_real_remote_setup(time);
+        return;
+    }
     Gfx &g = *g_;
     ws_hits_.clear();
     if (ws_in_game_ && !(ws_ig_marks_ & 2))

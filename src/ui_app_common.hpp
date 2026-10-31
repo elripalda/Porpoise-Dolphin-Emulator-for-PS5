@@ -80,6 +80,7 @@ enum RowAction
     kRowAddCode,      /* a game's Cheats and Patches > Add a Code (ui_app_code.cpp) */
     kRowAllSettings,  /* 4.0: Show All Settings (Settings and a game's settings) */
     kRowCredits,      /* 4.5: About > Credits: shows or folds away the credits */
+    kRowControllers,  /* Controllers & Accessories: the test and diagnosis screen (folder: which device) */
 };
 
 /* Prompts with a keycap instead of a face-button glyph (draw_prompts). */
