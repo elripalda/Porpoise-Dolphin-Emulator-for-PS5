@@ -2475,5 +2475,15 @@
  "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.": "Когда игра замедляется из-за графики, внутреннее разрешение снижается на ступень и возвращается, когда снова есть запас. Игра, которую тормозит её собственная работа (не графика), остаётся как есть.",
  "Share Shader Lists": "Поделиться списками шейдеров",
  "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.": "Копирует список шейдеров каждой игры на USB-накопитель (Porpoise Shader Lists). Отправленные в Discord или на GitHub, они добавляются в списки, которые загружает Porpoise, и игры перестают подтормаживать в первый раз у всех. Они не содержат сохранений и личных данных.",
- "Copy…": "Копировать…"
+ "Copy…": "Копировать…",
+ "What's New in Porpoise 5.0": "Что нового в Porpoise 5.0",
+ "Each one is in Settings, and in the in-game menu where it fits.": "Всё это есть в настройках, а где уместно, и в игровом меню.",
+ "Real Wii Remotes through a Mayflash DolphinBar, up to four.": "Настоящие Wii Remote через Mayflash DolphinBar, до четырёх.",
+ "GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.": "Контроллеры GameCube: адаптер GameCube и контроллер GameCube для Switch 2.",
+ "Up to four PlayStation Moves straight from the PS5.": "До четырёх PlayStation Move прямо через PS5.",
+ "SMAA, and Lossless Scaling frame generation from your own Lossless.dll.": "SMAA и генерация кадров Lossless Scaling из вашего собственного Lossless.dll.",
+ "Dynamic Resolution: games stay at full speed, remembered game by game.": "Динамическое разрешение: игры идут на полной скорости, запоминается для каждой игры.",
+ "Shared shader lists: less stutter the first time you play.": "Общие списки шейдеров: меньше подтормаживаний при первой игре.",
+ "5.1 surround sound, Swedish, and a PS5 Pro found on its own.": "Объёмный звук 5.1, шведский язык и автоматическое определение PS5 Pro.",
+ "How each game runs, at the top of its Auto Boost, and Report This Game.": "Как работает каждая игра, вверху её автонастройки, и «Сообщить об игре»."
 }

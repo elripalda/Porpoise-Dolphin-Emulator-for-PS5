@@ -1547,12 +1547,20 @@ void set_stick_shape(int sensitivity, int deadzone)
 std::atomic<bool> g_dynres_on{false};
 std::atomic<int> g_dynres_base{3};
 std::atomic<int> g_dynres_seq{0}; /* changes when either does */
+std::atomic<int> g_dynres_start{0};
+std::atomic<int> g_dynres_now{0};
 
-void set_dynamic_resolution(bool on, int base)
+void set_dynamic_resolution(bool on, int base, int start)
 {
     g_dynres_on = on;
     g_dynres_base = std::clamp(base, 1, 6);
+    g_dynres_start = start > 0 && start < g_dynres_base.load() ? start : 0;
     ++g_dynres_seq;
+}
+
+int dynamic_resolution_level()
+{
+    return g_dynres_on.load() ? g_dynres_now.load() : 0;
 }
 
 void set_player1_port(int port)
@@ -2047,9 +2055,11 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
         long long started = 0, slow_since = 0, fast_since = 0, check_at = 0, raised_at = 0, hold_until = 0;
         double sum = 0, before = 0;
         int n = 0;
+        bool resume = false; /* the remembered level is still to be put on */
         void apply(int level, const char *why)
         {
             now = level;
+            g_dynres_now = level;
             set_option("dolphin_efb_scale", std::to_string(level).c_str());
             char line[120];
             std::snprintf(line, sizeof line, "core: dynamic resolution: %dx (%s)", level, why);
@@ -2061,10 +2071,21 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
         {
             if (seq != g_dynres_seq.load())
             {
+                const bool first = seq < 0;
                 seq = g_dynres_seq.load();
                 base = now = g_dynres_base.load();
+                g_dynres_now = now;
                 slow_since = fast_since = check_at = raised_at = hold_until = 0;
                 started = t;
+                /* 5.0: where this game settled last time, from its start (only
+                 * when the game starts, not when the player changes it). */
+                resume = first && g_dynres_start.load() > 0;
+            }
+            if (resume && g_dynres_on.load())
+            {
+                resume = false;
+                apply(g_dynres_start.load(), "where this game settled last time");
+                hold_until = t + 60'000'000'000LL; /* a minute before it tries higher */
             }
             if (!g_dynres_on.load() || skip || t - started < 20'000'000'000LL)
             {

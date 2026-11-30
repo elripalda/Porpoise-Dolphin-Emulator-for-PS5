@@ -2475,5 +2475,15 @@
  "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.": "Cuando el juego se ralentiza por los gráficos, la resolución interna baja un nivel, y vuelve a subir cuando hay margen. Un juego frenado por su propio trabajo (no por los gráficos) se deja como está.",
  "Share Shader Lists": "Compartir listas de shaders",
  "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.": "Copia la lista de shaders de cada juego a una memoria USB (Porpoise Shader Lists). Compartidas en Discord o GitHub, se añaden a las listas que descarga Porpoise, para que los juegos dejen de dar tirones la primera vez para todos. No contienen partidas ni datos personales.",
- "Copy…": "Copiar…"
+ "Copy…": "Copiar…",
+ "What's New in Porpoise 5.0": "Novedades de Porpoise 5.0",
+ "Each one is in Settings, and in the in-game menu where it fits.": "Cada una está en Ajustes, y en el menú del juego cuando encaja.",
+ "Real Wii Remotes through a Mayflash DolphinBar, up to four.": "Mandos de Wii reales con una Mayflash DolphinBar, hasta cuatro.",
+ "GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.": "Mandos de GameCube: el adaptador de GameCube y el mando de GameCube de Switch 2.",
+ "Up to four PlayStation Moves straight from the PS5.": "Hasta cuatro PlayStation Move directamente desde la PS5.",
+ "SMAA, and Lossless Scaling frame generation from your own Lossless.dll.": "SMAA, y la generación de fotogramas de Lossless Scaling con tu propio Lossless.dll.",
+ "Dynamic Resolution: games stay at full speed, remembered game by game.": "Resolución dinámica: los juegos van a toda velocidad, recordada juego a juego.",
+ "Shared shader lists: less stutter the first time you play.": "Listas de shaders compartidas: menos tirones la primera vez que juegas.",
+ "5.1 surround sound, Swedish, and a PS5 Pro found on its own.": "Sonido envolvente 5.1, sueco y una PS5 Pro detectada sola.",
+ "How each game runs, at the top of its Auto Boost, and Report This Game.": "Cómo funciona cada juego, arriba de su Auto Boost, e Informar de este juego."
 }

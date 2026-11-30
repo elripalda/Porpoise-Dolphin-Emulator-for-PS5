@@ -2475,5 +2475,15 @@
  "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.": "遊戲因圖形而變慢時，內部解析度會降一級，有餘裕時再升回來。因自身運算（而非圖形）變慢的遊戲維持不變。",
  "Share Shader Lists": "分享著色器清單",
  "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.": "把每個遊戲的著色器清單複製到隨身碟（Porpoise Shader Lists）。分享到 Discord 或 GitHub 後，它們會加入 Porpoise 下載的清單，讓所有人第一次遊玩時不再卡頓。其中不含存檔或個人資料。",
- "Copy…": "複製…"
+ "Copy…": "複製…",
+ "What's New in Porpoise 5.0": "Porpoise 5.0 新功能",
+ "Each one is in Settings, and in the in-game menu where it fits.": "每一項都在設定中，適合的也在遊戲內選單中。",
+ "Real Wii Remotes through a Mayflash DolphinBar, up to four.": "透過 Mayflash DolphinBar 連接真實 Wii 遙控器，最多四支。",
+ "GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.": "GameCube 控制器：GameCube 轉接器，以及 Switch 2 GameCube 控制器。",
+ "Up to four PlayStation Moves straight from the PS5.": "直接透過 PS5 連接最多四支 PlayStation Move。",
+ "SMAA, and Lossless Scaling frame generation from your own Lossless.dll.": "SMAA，以及用你自己的 Lossless.dll 實現的 Lossless Scaling 影格生成。",
+ "Dynamic Resolution: games stay at full speed, remembered game by game.": "動態解析度：讓遊戲維持全速，並依遊戲記住。",
+ "Shared shader lists: less stutter the first time you play.": "共用著色器清單：第一次遊玩時卡頓更少。",
+ "5.1 surround sound, Swedish, and a PS5 Pro found on its own.": "5.1 環繞音效、瑞典文，以及自動辨識 PS5 Pro。",
+ "How each game runs, at the top of its Auto Boost, and Report This Game.": "每個遊戲的執行狀況顯示在其自動最佳化頂端，以及「回報此遊戲」。"
 }

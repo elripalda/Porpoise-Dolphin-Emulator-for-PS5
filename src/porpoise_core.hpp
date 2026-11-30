@@ -90,7 +90,10 @@ void set_option(const char *key, const char *value);
 /* 5.0: Dynamic Resolution. base: the internal resolution chosen (1..6). On,
  * the game's loop steps it down while the game runs below full speed and a
  * lower one helps, and back up when there's room (porpoise_core.cpp). */
-void set_dynamic_resolution(bool on, int base);
+/* start: where it begins this game (remembered from last time, 0 the base). */
+void set_dynamic_resolution(bool on, int base, int start = 0);
+/* 5.0: the level Dynamic Resolution is at now (0 when it's off or untouched). */
+int dynamic_resolution_level();
 void set_picture(int filter, float strength);
 /* The sticks turned around (0 no, 1 up-down, 2 left-right, 3 both). */
 void set_stick_invert(int main_stick, int c_stick);

@@ -527,6 +527,8 @@ public:
     /* An alpha or beta build: its notice, once nothing else is showing, the
      * first time this build starts (ui_app.cpp). */
     void show_testing_notice() { testing_notice_ = true; }
+    /* 5.0: What's New in 5.0, once, after the start's own messages. */
+    void show_whats_new() { whats_new_ = true; }
     /* Freeing Porpoise from the sandbox closed it last time, so it didn't ask. */
     void offer_jailbreak_retry();
     /* RetroAchievements: the account the panel shows, and signing in and out
@@ -2011,6 +2013,7 @@ private:
     std::vector<std::pair<std::string, std::string>> move_places_;
     int move_pick_ = -1;
     bool testing_notice_ = false;
+    bool whats_new_ = false;
     bool welcome_after_dialog_ = false; /* offer_found_folder: Start fresh goes on to the welcome */
     std::string move_target_; /* 0 GameCube; 1..4 a Wii controller's buttons (porpoise::pad::wii_button_set + 1) */
 

@@ -728,6 +728,26 @@ App::Action App::update(const Input &in, double dt)
         settings_->testing_notice = kNoticeId;
         settings_->save(settings_path_);
     }
+    if (whats_new_ && !testing_notice_ && !dialog_.open && !acct_.open && !share_.open && !dns_.open && !hub_.open &&
+        !sys_.open && !code_.open && screen_ == Screen::Main && wizard_step_ < 0 && !welcome_after_dialog_)
+    {
+        /* 5.0: what's new, once (after a test build's notice). */
+        whats_new_ = false;
+        open_dialog(DialogKind::Info, tr("What's New in Porpoise 5.0"),
+                    tr("Each one is in Settings, and in the in-game menu where it fits."), "");
+        dialog_.checks = {
+            {true, tr("Real Wii Remotes through a Mayflash DolphinBar, up to four.")},
+            {true, tr("GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.")},
+            {true, tr("Up to four PlayStation Moves straight from the PS5.")},
+            {true, tr("SMAA, and Lossless Scaling frame generation from your own Lossless.dll.")},
+            {true, tr("Dynamic Resolution: games stay at full speed, remembered game by game.")},
+            {true, tr("Shared shader lists: less stutter the first time you play.")},
+            {true, tr("5.1 surround sound, Swedish, and a PS5 Pro found on its own.")},
+            {true, tr("How each game runs, at the top of its Auto Boost, and Report This Game.")},
+        };
+        settings_->whats_new = 50;
+        settings_->save(settings_path_);
+    }
     if (dialog_.open)
         return update_dialog(left, right);
     if (acct_.open)
@@ -1574,7 +1594,8 @@ void App::draw_dialog()
     g.set_layer();
     g.panel(0, 0, 1920, 1080, rgba(0x02040C, 0.62f * t), 1, 0);
     g.set_layer(0, 24.0f * (1.0f - t), t);
-    const float w = 820;
+    /* A long checklist (What's New, the diagnostic test) gets a wider card. */
+    const float w = dialog_.checks.size() > 5 ? 1120.0f : 820.0f;
     /* Most dialogs are a line or two; a few (the sandbox help) run longer. The
      * box grows with the text, so allow enough lines for those and still fit. */
     const auto lines = dialog_.message.empty() ? std::vector<std::string>{}

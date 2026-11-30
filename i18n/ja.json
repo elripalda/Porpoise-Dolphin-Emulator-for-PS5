@@ -2475,5 +2475,15 @@
  "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.": "グラフィックスのせいでゲームが遅くなると内部解像度を1段階下げ、余裕が戻ったら上げます。グラフィックス以外の処理で遅いゲームはそのままです。",
  "Share Shader Lists": "シェーダーリストを共有",
  "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.": "各ゲームのシェーダーリストをUSBドライブ（Porpoise Shader Lists）にコピーします。DiscordやGitHubで共有されたリストはPorpoiseがダウンロードするリストに追加され、みんなの初回プレイのカクつきがなくなります。セーブデータや個人情報は含まれません。",
- "Copy…": "コピー…"
+ "Copy…": "コピー…",
+ "What's New in Porpoise 5.0": "Porpoise 5.0の新機能",
+ "Each one is in Settings, and in the in-game menu where it fits.": "それぞれ設定にあり、合うものはゲーム内メニューにもあります。",
+ "Real Wii Remotes through a Mayflash DolphinBar, up to four.": "Mayflash DolphinBar経由で本物のWiiリモコンを最大4台。",
+ "GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.": "ゲームキューブコントローラー：ゲームキューブ用アダプターとSwitch 2 ゲームキューブコントローラー。",
+ "Up to four PlayStation Moves straight from the PS5.": "PS5から直接、PlayStation Moveを最大4台。",
+ "SMAA, and Lossless Scaling frame generation from your own Lossless.dll.": "SMAAと、ご自身のLossless.dllによるLossless Scalingのフレーム生成。",
+ "Dynamic Resolution: games stay at full speed, remembered game by game.": "ダイナミック解像度：ゲームをフルスピードに保ち、ゲームごとに記憶します。",
+ "Shared shader lists: less stutter the first time you play.": "共有シェーダーリスト：初回プレイのカクつきが減ります。",
+ "5.1 surround sound, Swedish, and a PS5 Pro found on its own.": "5.1chサラウンド、スウェーデン語、PS5 Proの自動判別。",
+ "How each game runs, at the top of its Auto Boost, and Report This Game.": "各ゲームの動作状況をオートブーストの一番上に表示、そして「このゲームを報告」。"
 }

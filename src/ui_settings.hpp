@@ -264,6 +264,7 @@ struct Settings
                                               porpoise::pad::CtlL2, porpoise::pad::CtlR2};
     int turbo_control() const { return turbo > 0 && turbo <= 8 ? kTurboControls[turbo - 1] : -1; }
     bool sandbox_notice = true; /* the "can't reach /data" message at start (PS5) */
+    int whats_new = 0;          /* 5.0: the release whose What's New was seen (50 = 5.0) */
     int testing_notice = 0;     /* the test build whose notice was seen (look::kNoticeId) */
     bool stay_sandboxed = false; /* don't ask the jailbreak to free Porpoise (a file in /app0, not settings.ini) */
     int console = 0;        /* a game's own: 0 as detected, 1 GameCube, 2 Wii (its controls) */

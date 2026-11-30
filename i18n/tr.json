@@ -2475,5 +2475,15 @@
  "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.": "Oyun grafikler yüzünden yavaşladığında dahili çözünürlük bir kademe düşer ve yeniden yer açıldığında geri çıkar. Kendi işi yüzünden (grafikler değil) yavaşlayan bir oyun olduğu gibi bırakılır.",
  "Share Shader Lists": "Gölgelendirici listelerini paylaş",
  "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.": "Her oyunun gölgelendirici listesini bir USB belleğe kopyalar (Porpoise Shader Lists). Discord'da ya da GitHub'da paylaşıldığında Porpoise'un indirdiği listelere eklenir; böylece oyunlar herkes için ilk seferde takılmayı bırakır. Kayıt ya da kişisel veri içermez.",
- "Copy…": "Kopyala…"
+ "Copy…": "Kopyala…",
+ "What's New in Porpoise 5.0": "Porpoise 5.0'daki yenilikler",
+ "Each one is in Settings, and in the in-game menu where it fits.": "Hepsi Ayarlar'da, uygun olanlar oyun içi menüde de.",
+ "Real Wii Remotes through a Mayflash DolphinBar, up to four.": "Bir Mayflash DolphinBar üzerinden dörde kadar gerçek Wii Remote.",
+ "GameCube controllers: the GameCube adapter, and the Switch 2's GameCube controller.": "GameCube kumandaları: GameCube adaptörü ve Switch 2 GameCube kumandası.",
+ "Up to four PlayStation Moves straight from the PS5.": "Doğrudan PS5'ten dörde kadar PlayStation Move.",
+ "SMAA, and Lossless Scaling frame generation from your own Lossless.dll.": "SMAA ve kendi Lossless.dll'nden Lossless Scaling kare oluşturması.",
+ "Dynamic Resolution: games stay at full speed, remembered game by game.": "Dinamik çözünürlük: oyunlar tam hızda kalır, her oyun için hatırlanır.",
+ "Shared shader lists: less stutter the first time you play.": "Paylaşılan gölgelendirici listeleri: ilk oynayışta daha az takılma.",
+ "5.1 surround sound, Swedish, and a PS5 Pro found on its own.": "5.1 çevresel ses, İsveççe ve kendiliğinden tanınan PS5 Pro.",
+ "How each game runs, at the top of its Auto Boost, and Report This Game.": "Her oyunun nasıl çalıştığı, Auto Boost'unun en üstünde, ve Bu oyunu bildir."
 }

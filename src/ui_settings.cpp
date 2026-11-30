@@ -122,6 +122,7 @@ const Field kFields[] = {
     {"light_4", &Settings::light_4, nullptr, 0, 9},
     {"sandbox_notice", nullptr, &Settings::sandbox_notice, 0, 1},
     {"testing_notice", &Settings::testing_notice, nullptr, 0, 2000000000},
+    {"whats_new", &Settings::whats_new, nullptr, 0, 1000},
     {"console", &Settings::console, nullptr, 0, 2},
     {"dsp_accurate", nullptr, &Settings::dsp_accurate, 0, 1},
     {"wiimote_speaker", &Settings::wiimote_speaker, nullptr, 0, 2},
@@ -1005,6 +1006,7 @@ void Settings::reset()
     /* The game folders, the player's own button layouts and a seen notice stay. */
     const std::vector<std::string> keep = folders;
     const int notice = testing_notice; /* a test build's notice, already seen */
+    const int seen_new = whats_new;
     const std::string dns = online_dns; /* the network's, not a look or a feel */
     const bool custom = online_custom, https = online_https;
     int own[kPresets][porpoise::pad::GcCount];
@@ -1015,6 +1017,7 @@ void Settings::reset()
     *this = Settings{};
     folders = keep;
     testing_notice = notice;
+    whats_new = seen_new;
     online_dns = dns;
     online_custom = custom;
     online_https = https;

@@ -2462,6 +2462,51 @@ void draw_game_toast()
                    look::fit(g_gfx, Font::Regular, 20, g_toast.text, tw));
 }
 
+/* 5.0: Dynamic Resolution's level per game, kept in dynamic-resolution.ini
+ * as "GAMEID level" lines: a game starts where it settled last time. */
+int remembered_dynres(const std::string &id)
+{
+    int level = 0;
+    if (std::FILE *f = std::fopen((g_data + "/dynamic-resolution.ini").c_str(), "r"))
+    {
+        char gid[16];
+        int l = 0;
+        while (std::fscanf(f, "%15s %d", gid, &l) == 2)
+            if (id == gid)
+                level = l;
+        std::fclose(f);
+    }
+    return level;
+}
+
+void remember_dynres(const std::string &id, int level, int base)
+{
+    if (id.empty() || id.find_first_of(" \t\n") != std::string::npos)
+        return;
+    const std::string path = g_data + "/dynamic-resolution.ini";
+    std::vector<std::pair<std::string, int>> all;
+    if (std::FILE *f = std::fopen(path.c_str(), "r"))
+    {
+        char gid[16];
+        int l = 0;
+        while (std::fscanf(f, "%15s %d", gid, &l) == 2)
+            if (id != gid)
+                all.push_back({gid, l});
+        std::fclose(f);
+    }
+    /* At its chosen resolution: nothing to remember. */
+    if (level > 0 && level < base)
+        all.push_back({id, level});
+    const std::string tmp = path + ".part";
+    if (std::FILE *f = std::fopen(tmp.c_str(), "w"))
+    {
+        for (const auto &[g, l] : all)
+            std::fprintf(f, "%s %d\n", g.c_str(), l);
+        std::fclose(f);
+        std::rename(tmp.c_str(), path.c_str());
+    }
+}
+
 void launch_frame(bool core_frame, double fps, void *)
 {
     if (core_frame && !g_boot_marker.empty())
@@ -3003,6 +3048,8 @@ int main(int argc, char **argv)
     if (porpoise::ui::look::kChannel != porpoise::ui::look::Channel::Release &&
         g_settings.testing_notice != porpoise::ui::look::kNoticeId)
         g_app.show_testing_notice(); /* after anything below */
+    if (g_settings.whats_new < 50)
+        g_app.show_whats_new(); /* 5.0: once, after the testing notice */
     if (!g_jailbreak_closed.empty() && !g_sandboxed)
         porpoise::jailbreak::forget_closed(); /* /data is there without asking: nothing to choose */
     if (!g_location_missing.empty())
@@ -3790,7 +3837,8 @@ int main(int argc, char **argv)
 #ifndef PORPOISE_DESKTOP
             porpoise::vk::set_smaa(g_play.smaa);
 #endif
-            porpoise::core::set_dynamic_resolution(g_play.dynamic_res, g_play.resolution);
+            porpoise::core::set_dynamic_resolution(g_play.dynamic_res, g_play.resolution,
+                                                   g_play.dynamic_res ? remembered_dynres(launch->id) : 0);
             float crop[4];
             g_play.crop(crop);
             porpoise::vk::set_crop(crop);
@@ -3813,6 +3861,8 @@ int main(int argc, char **argv)
             porpoise::debuglog::game("state: %s", start_state.empty() ? "(start fresh)" : start_state.c_str());
         }
         const porpoise::core::Exit exit = porpoise::core::run_game(launch->path.c_str(), core_paths, hooks, playback);
+        if (g_play.dynamic_res && exit != porpoise::core::Exit::Failed)
+            remember_dynres(launch->id, porpoise::core::dynamic_resolution_level(), g_play.resolution);
         if (porpoise::vk::virtual_vblank_hz() > 0)
             porpoise::vk::set_virtual_vblank(0); /* (the menus: VRR's own way again) */
         porpoise::debuglog::end_game(g_core_log, exit == porpoise::core::Exit::Failed
