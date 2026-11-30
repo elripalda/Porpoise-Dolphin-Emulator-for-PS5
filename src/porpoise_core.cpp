@@ -1544,6 +1544,17 @@ void set_stick_shape(int sensitivity, int deadzone)
     h.stick_dead = kDead[std::clamp(deadzone, 0, 3)];
 }
 
+std::atomic<bool> g_dynres_on{false};
+std::atomic<int> g_dynres_base{3};
+std::atomic<int> g_dynres_seq{0}; /* changes when either does */
+
+void set_dynamic_resolution(bool on, int base)
+{
+    g_dynres_on = on;
+    g_dynres_base = std::clamp(base, 1, 6);
+    ++g_dynres_seq;
+}
+
 void set_player1_port(int port)
 {
     h.p1_port_want.store(std::clamp(port, 0, porpoise::pad::kMaxPlayers - 1));
@@ -2023,6 +2034,89 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
     int jit_frames = 0, jit_described = 0; /* Performance report: the hot code, told now and then */
     Exit exit = Exit::Home;
     bool paused = false, combo_was = false;
+    /* 5.0: Dynamic Resolution. Every half second, the game's speed. Slow
+     * (under 93%) for three seconds: a notch down, and four seconds later a
+     * look at whether it helped. If not, the GPU wasn't what held it back:
+     * the notch goes back and no other is tried for two minutes. Full speed
+     * for thirty seconds: a notch back up toward the chosen one; slow again
+     * within ten seconds of that, it goes back down and stays for five
+     * minutes. The first twenty seconds (loading, shaders) are left alone. */
+    struct DynRes
+    {
+        int seq = -1, base = 3, now = 3;
+        long long started = 0, slow_since = 0, fast_since = 0, check_at = 0, raised_at = 0, hold_until = 0;
+        double sum = 0, before = 0;
+        int n = 0;
+        void apply(int level, const char *why)
+        {
+            now = level;
+            set_option("dolphin_efb_scale", std::to_string(level).c_str());
+            char line[120];
+            std::snprintf(line, sizeof line, "core: dynamic resolution: %dx (%s)", level, why);
+            ps5::debug::mark(line);
+            if (h.log)
+                std::fprintf(h.log, "[porpoise] %s\n", line);
+        }
+        void sample(long long t, double speed, bool skip)
+        {
+            if (seq != g_dynres_seq.load())
+            {
+                seq = g_dynres_seq.load();
+                base = now = g_dynres_base.load();
+                slow_since = fast_since = check_at = raised_at = hold_until = 0;
+                started = t;
+            }
+            if (!g_dynres_on.load() || skip || t - started < 20'000'000'000LL)
+            {
+                slow_since = fast_since = 0;
+                return;
+            }
+            if (check_at)
+            {
+                sum += speed;
+                ++n;
+                if (t >= check_at)
+                {
+                    const double after = sum / std::max(1, n);
+                    check_at = 0;
+                    if (after < before + 3.0 && now < base)
+                    {
+                        apply(now + 1, "a lower one didn't help: the GPU isn't what holds it back");
+                        hold_until = t + 120'000'000'000LL;
+                    }
+                }
+                return;
+            }
+            const bool slow = speed < 93.0, fast = speed >= 99.0;
+            slow_since = slow ? (slow_since ? slow_since : t) : 0;
+            fast_since = fast ? (fast_since ? fast_since : t) : 0;
+            if (slow && raised_at && t - raised_at < 10'000'000'000LL && now > 1)
+            {
+                apply(now - 1, "slow again after going up");
+                raised_at = 0;
+                hold_until = t + 300'000'000'000LL;
+                slow_since = 0;
+                return;
+            }
+            if (t < hold_until)
+                return;
+            if (slow_since && t - slow_since >= 3'000'000'000LL && now > 1)
+            {
+                before = speed;
+                apply(now - 1, "running slow");
+                check_at = t + 4'000'000'000LL;
+                sum = 0;
+                n = 0;
+                slow_since = 0;
+            }
+            else if (fast_since && t - fast_since >= 30'000'000'000LL && now < base)
+            {
+                apply(now + 1, "room again");
+                raised_at = t;
+                fast_since = 0;
+            }
+        }
+    } dynres;
     for (;;)
     {
         const porpoise::pad::State &pad = porpoise::pad::poll();
@@ -2523,6 +2617,7 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
             measured_fps = fps_frames * 1e9 / double(std::max(1LL, t - fps_start));
             fps_start = t;
             fps_frames = 0;
+            dynres.sample(t, 100.0 * measured_fps / std::max(10.0, paced_hz), paused || fast_forward() > 1);
         }
         if (frames == 1)
             since_launch("core: first frame run, ms after the launch");

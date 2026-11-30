@@ -87,6 +87,10 @@ std::string last_failure_reason();
 /* While a game runs: a Dolphin option changed from the in-game menu (the core
  * picks it up on its next frame), and Porpoise's own screen filter. */
 void set_option(const char *key, const char *value);
+/* 5.0: Dynamic Resolution. base: the internal resolution chosen (1..6). On,
+ * the game's loop steps it down while the game runs below full speed and a
+ * lower one helps, and back up when there's room (porpoise_core.cpp). */
+void set_dynamic_resolution(bool on, int base);
 void set_picture(int filter, float strength);
 /* The sticks turned around (0 no, 1 up-down, 2 left-right, 3 both). */
 void set_stick_invert(int main_stick, int c_stick);

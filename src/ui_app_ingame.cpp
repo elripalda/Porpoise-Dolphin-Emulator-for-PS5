@@ -171,6 +171,7 @@ std::vector<Row> rows_for(int tab, Settings &p, bool wii = false, const Patches 
                      {"Auto", "Force 16:9", "Force 4:3", "Stretch to Fill"}});
         r.push_back({Kind::Int, "antialiasing", "Anti-Aliasing", &p.antialiasing, nullptr, 0,
                      {"Off", "2x MSAA", "4x MSAA", "8x MSAA", "2x SSAA", "4x SSAA", "8x SSAA"}});
+        r.push_back({Kind::Bool, "dynamic_res", "Dynamic Resolution", nullptr, &p.dynamic_res, 0, {"Off", "On"}});
         r.push_back({Kind::Int, "smaa", "SMAA", &p.smaa, nullptr, 0, {"Off", "SMAA", "SMAA Ultra"}});
         r.push_back({Kind::Int, "anisotropy", "Anisotropic Filtering", &p.anisotropy, nullptr, 0,
                      {"1x", "2x", "4x", "8x", "16x"}});

@@ -708,6 +708,12 @@ void App::add_game_rows(Settings &t, bool per_game)
     choice("resolution", "Internal Resolution", "How sharp games render. Higher is sharper and can slow some games.",
            &t.resolution, 1, {"1x (480p)", "2x (720p)", "3x (1080p)", "4x (1440p)",
             "5x (1800p)", "6x (4K)"});
+#ifndef PORPOISE_DESKTOP
+    toggle("dynamic_res", "Dynamic Resolution",
+           "When the game slows down because of the graphics, the internal resolution steps down a notch, and back "
+           "up once there's room again. A game held back by its own work (not the graphics) is left as it is.",
+           &t.dynamic_res);
+#endif
     choice("antialiasing", "Anti-Aliasing", "Smooths jagged edges. SSAA is the sharpest and the heaviest.",
            &t.antialiasing, 0, {"Off", "2x MSAA", "4x MSAA", "8x MSAA", "2x SSAA", "4x SSAA", "8x SSAA"});
 #ifndef PORPOISE_DESKTOP

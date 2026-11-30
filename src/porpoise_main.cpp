@@ -1644,6 +1644,8 @@ int menu_paused(void *)
             porpoise::core::set_option(k.c_str(), v.c_str());
         if (key == "rumble")
             porpoise::pad::set_rumble_enabled(g_play.rumble);
+        if (key == "resolution" || key == "dynamic_res")
+            porpoise::core::set_dynamic_resolution(g_play.dynamic_res, g_play.resolution);
         apply_game_controls(porpoise::pad::wii().active);
     }
     }
@@ -3788,6 +3790,7 @@ int main(int argc, char **argv)
 #ifndef PORPOISE_DESKTOP
             porpoise::vk::set_smaa(g_play.smaa);
 #endif
+            porpoise::core::set_dynamic_resolution(g_play.dynamic_res, g_play.resolution);
             float crop[4];
             g_play.crop(crop);
             porpoise::vk::set_crop(crop);
