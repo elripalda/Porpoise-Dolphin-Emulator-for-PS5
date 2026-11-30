@@ -37,4 +37,7 @@ public final class Native {
     public static native int[] artProgress();
 
     public static native void stopArt();
+
+    /* The in-game menu's choices, for the engine (porpoise_android.cpp). */
+    public static native void menuCommand(String command);
 }

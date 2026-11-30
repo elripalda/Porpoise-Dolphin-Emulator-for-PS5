@@ -109,6 +109,7 @@ void to_design(float px, float py, float &x, float &y)
 
 /* ---- Controllers ------------------------------------------------------------------------- */
 
+
 /* The console's pad sample (porpoise_pad.cpp), 120 bytes. */
 struct PadSample
 {
@@ -133,6 +134,71 @@ struct PadSample
     std::uint8_t connected_count;
     std::uint8_t remaining[15];
 };
+
+#ifdef __ANDROID__
+/* The phone's own gyro and accelerometer: player 1's motion when the
+ * controller in use has none (or there's no controller), so a Wii game's
+ * pointer aims by tilting the phone. Turned to the screen's way up, then to
+ * the console's axes (x right, y up, z toward the player: the phone upright,
+ * facing you, is the controller lying flat). */
+SDL_Sensor *g_phone_gyro = nullptr, *g_phone_accel = nullptr;
+bool g_phone_sensors_tried = false;
+
+void open_phone_sensors()
+{
+    if (g_phone_sensors_tried)
+        return;
+    g_phone_sensors_tried = true;
+    int n = 0;
+    SDL_SensorID *ids = SDL_GetSensors(&n);
+    for (int i = 0; ids && i < n; ++i)
+    {
+        const SDL_SensorType t = SDL_GetSensorTypeForID(ids[i]);
+        if (t == SDL_SENSOR_GYRO && !g_phone_gyro)
+            g_phone_gyro = SDL_OpenSensor(ids[i]);
+        else if (t == SDL_SENSOR_ACCEL && !g_phone_accel)
+            g_phone_accel = SDL_OpenSensor(ids[i]);
+    }
+    SDL_free(ids);
+}
+
+void to_screen(const float d[3], float out[3])
+{
+    SDL_DisplayOrientation o = SDL_ORIENTATION_LANDSCAPE;
+    if (g_window)
+        o = SDL_GetCurrentDisplayOrientation(SDL_GetDisplayForWindow(g_window));
+    switch (o)
+    {
+    case SDL_ORIENTATION_LANDSCAPE: out[0] = -d[1], out[1] = d[0]; break;
+    case SDL_ORIENTATION_LANDSCAPE_FLIPPED: out[0] = d[1], out[1] = -d[0]; break;
+    case SDL_ORIENTATION_PORTRAIT_FLIPPED: out[0] = -d[0], out[1] = -d[1]; break;
+    default: out[0] = d[0], out[1] = d[1]; break;
+    }
+    out[2] = d[2];
+}
+
+bool phone_motion(PadSample &s)
+{
+    open_phone_sensors();
+    if (!g_phone_gyro)
+        return false;
+    float d[3] = {0, 0, 0}, v[3];
+    if (SDL_GetSensorData(g_phone_gyro, d, 3))
+    {
+        to_screen(d, v);
+        for (int i = 0; i < 3; ++i)
+            s.angular_velocity[i] = v[i];
+    }
+    if (g_phone_accel && SDL_GetSensorData(g_phone_accel, d, 3))
+    {
+        to_screen(d, v);
+        for (int i = 0; i < 3; ++i)
+            s.acceleration[i] = v[i] / SDL_STANDARD_GRAVITY;
+    }
+    return true;
+}
+#endif
+
 static_assert(sizeof(PadSample) == 120, "the console's pad samples are 120 bytes");
 
 constexpr std::uint32_t pad_l3 = 0x000002u, pad_r3 = 0x000004u, pad_options = 0x000008u, pad_up = 0x000010u,
@@ -425,9 +491,7 @@ bool init(int argc, char **argv)
         else if (argv[i] && std::strcmp(argv[i], "--orientation=portrait") == 0)
             orientations = "Portrait";
     SDL_SetHint(SDL_HINT_ORIENTATIONS, orientations);
-    for (int i = 1; i < argc; ++i)
-        if (argv[i] && std::strcmp(argv[i], "--touch=off") == 0)
-            porpoise::touchctl::set_enabled(false); /* Settings > Controls > Touch Controls */
+
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
@@ -461,7 +525,11 @@ bool init(int argc, char **argv)
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON, "1"); /* the program's own icon on the window */
     SDL_SetHint(SDL_HINT_WINDOWS_INTRESOURCE_ICON_SMALL, "1");
     SDL_SetAppMetadata("Porpoise", "2.0", "dev.ripalda.porpoise");
+#ifdef __ANDROID__
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO | SDL_INIT_SENSOR))
+#else
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
+#endif
     {
         ps5::debug::mark((std::string("desktop: SDL_Init failed: ") + SDL_GetError()).c_str());
         return false;
@@ -901,6 +969,10 @@ extern "C"
         }
         if (handle == 1 && SDL_GetKeyboardFocus() == g_window)
             fill_from_keyboard(s);
+#ifdef __ANDROID__
+        if (handle == 1 && (!pad || !SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO)))
+            phone_motion(s);
+#endif
 #ifdef __ANDROID__
         /* In a game: the on-screen controls (porpoise_touchctl.hpp), and a
          * finger on the game itself is the touch pad (the Wii pointer). A

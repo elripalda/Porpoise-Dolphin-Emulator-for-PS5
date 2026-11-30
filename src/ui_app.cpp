@@ -554,6 +554,15 @@ App::Action App::update(const Input &in, double dt)
     if (in.stick_y > 0.55f) held_ |= BtnDown;
 #ifdef PORPOISE_ANDROID
     touch_frame();
+    /* Back (the back gesture, or B) on the library itself: back to the app,
+     * asked first. */
+    if (pressed(BtnCircle) && at_home())
+    {
+        open_dialog(DialogKind::LeaveApp, tr("Leave Big Picture Mode?"),
+                    tr("You'll go back to the Porpoise app. Your games and settings stay as they are."), tr("Leave"));
+        sfx(Sound::MenuScroll);
+        return Action::None;
+    }
 #endif
 
     /* L1 alone changes tab as it's let go; L1 + Square is the account panel. */
@@ -1398,6 +1407,8 @@ App::Action App::update_dialog(bool left, bool right)
         }
         if (kind == DialogKind::RestartPorpoise)
             return choice == 1 ? Action::Restart : Action::None;
+        if (kind == DialogKind::LeaveApp)
+            return choice == 1 ? Action::Quit : Action::None;
         if (kind == DialogKind::JailbreakClosed)
         {
             if (choice == 1)
@@ -3729,6 +3740,17 @@ namespace porpoise::ui
  * as the D-pad would, and left or right across tabs and rows; Android's back
  * gesture is Circle (porpoise_platform.cpp). The Porpoise look's library, a
  * game's page and the in-game menu use the pointer (mp_frame). */
+/* Nothing open over the library: where Back leaves Big Picture Mode. */
+bool App::at_home() const
+{
+    if (screen_ != Screen::Main || dialog_.open || gl_menu_ || isl_open_ || acct_.open || share_.open || dns_.open ||
+        hub_.open || sys_.open || code_.open || wizard_step_ >= 0 || welcome_after_dialog_ || updating())
+        return false;
+    if (starcube())
+        return sc_home_;
+    return tab_ == Tab::Library;
+}
+
 void App::th_hit(float x, float y, float w, float h, int kind, int index)
 {
     if (w > 0 && h > 0)

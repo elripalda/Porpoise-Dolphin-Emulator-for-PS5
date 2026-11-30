@@ -16,7 +16,7 @@ public final class Settings {
     private Ini mIni;
     private final SharedPreferences mApp;
 
-    /* Console Mode: by itself when a controller is used, always, or never. */
+    /* Big Picture Mode: by itself when a controller is used, always, or never. */
     public static final int CONSOLE_AUTO = 0, CONSOLE_ALWAYS = 1, CONSOLE_NEVER = 2;
 
     private Settings(Context c) {

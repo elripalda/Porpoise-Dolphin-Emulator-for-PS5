@@ -683,6 +683,7 @@ private:
         DeleteWiiSave,
         Resume, /* quick resume: Resume (yes) or Start Over (the other button) */
         Reinitialize,
+        LeaveApp, /* Android: Back on the library: back to the app (Leave), or stay */
         SandboxNotice, /* OK, or Don't show again (the other button) */
         MoveData,      /* Porpoise's folder to another drive */
         UseFolder,     /* a Porpoise folder already on a drive: use it (move_target_) */
@@ -1502,6 +1503,7 @@ private:
     float th_x_ = 0, th_y_ = 0;
     void th_hit(float x, float y, float w, float h, int kind, int index);
     void touch_frame();
+    bool at_home() const;
     int th_pick_ = -1;
     static constexpr int kThDialogNo = 9000, kThDialogYes = 9001;
     int take_th_pick() { return std::exchange(th_pick_, -1); }

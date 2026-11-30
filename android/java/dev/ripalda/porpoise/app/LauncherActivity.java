@@ -1,6 +1,7 @@
 /* Porpoise for Android: the app. A native Android UI (phones, tablets,
  * foldables, DeX windows) for the library, a game's page, Settings and game
- * folders, plus Console Mode: a cover flow for controllers, handhelds and TVs.
+ * folders, plus Big Picture Mode: the full Porpoise interface (the engine's
+ * own), for controllers, handhelds and TVs.
  * Games run in the engine (PorpoiseActivity, its own process), which comes
  * back here when a game ends.
  * Copyright (C) 2026 Ruben (Project Porpoise)
@@ -109,11 +110,14 @@ public final class LauncherActivity extends Activity implements Library.Listener
     void ready() {
         mReady = true;
         phoneDefaults();
+        bigPictureDefaults();
         mStack.clear();
         mContent.removeAllViews();
         boolean console = mSettings.consoleMode() == Settings.CONSOLE_ALWAYS
             || (mSettings.consoleMode() == Settings.CONSOLE_AUTO && controllerConnected());
-        push(console ? new ConsoleScreen(this) : new LibraryScreen(this));
+        push(new LibraryScreen(this));
+        if (console && !mConsoleDismissed)
+            mMain.postDelayed(this::bigPicture, 300);
         mLibrary.scan(mSettings);
         mMain.postDelayed(() -> mLibrary.fetchArt(mSettings, false), 1500);
     }
@@ -137,6 +141,18 @@ public final class LauncherActivity extends Activity implements Library.Listener
             if (ini.get(d[0], null) == null)
                 ini.set(d[0], d[1]);
         mSettings.app().edit().putBoolean("defaults_written", true).apply();
+    }
+
+    /* Once, for Big Picture Mode (test 3): the PS5's "what's new" seen, and
+     * bigger text on a phone, where the interface made for a TV is small. */
+    private void bigPictureDefaults() {
+        if (mSettings.app().getBoolean("defaults_written_3", false))
+            return;
+        Ini ini = mSettings.ini();
+        ini.set("whats_new", "50");
+        if (getResources().getConfiguration().smallestScreenWidthDp < 600)
+            ini.set("text_size", "1"); /* Large */
+        mSettings.app().edit().putBoolean("defaults_written_3", true).apply();
     }
 
     public Library library() {
@@ -223,19 +239,18 @@ public final class LauncherActivity extends Activity implements Library.Listener
         mMenu.relayout();
     }
 
-    /* Library and Console Mode, either way. */
-    public void toggleConsole() {
-        Screen t = top();
-        if (t instanceof ConsoleScreen) {
-            mConsoleDismissed = true; /* left by hand: not back by itself until next time */
-            replace(new LibraryScreen(this));
-        } else {
-            if (mSettings.consoleMode() == Settings.CONSOLE_NEVER)
-                mSettings.app().edit().putInt("console_mode", Settings.CONSOLE_AUTO).apply();
-            while (mStack.size() > 1)
-                mStack.remove(mStack.size() - 1);
-            replace(new ConsoleScreen(this));
-        }
+    /* Big Picture Mode: the engine with no game, so its own interface (every
+     * view, the game cases, achievements, cheats, themes...). Leaving it (Back
+     * on its library) comes back here; it doesn't open again by itself until
+     * the app starts again. */
+    public void bigPicture() {
+        if (mMenu.isOpen())
+            mMenu.close();
+        mConsoleDismissed = true;
+        Intent i = new Intent(this, PorpoiseActivity.class);
+        i.putExtra("big_picture", true);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     /* The library's cover size changed: its grid lays out again. */
@@ -375,10 +390,10 @@ public final class LauncherActivity extends Activity implements Library.Listener
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (fromController(e.getDevice()) && e.getAction() == KeyEvent.ACTION_DOWN) {
             mControllerSeen = true;
-            /* A controller in hand: Console Mode, when it's set to come by itself. */
+            /* A controller in hand: Big Picture Mode, when it's set to come by itself. */
             if (mReady && !mConsoleDismissed && mSettings.consoleMode() == Settings.CONSOLE_AUTO
-                && top() instanceof LibraryScreen) {
-                replace(new ConsoleScreen(this));
+                && top() instanceof LibraryScreen && !mMenu.isOpen()) {
+                bigPicture();
                 return true;
             }
         }

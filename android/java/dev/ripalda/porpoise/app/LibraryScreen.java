@@ -63,6 +63,32 @@ public final class LibraryScreen extends Screen {
         return b;
     }
 
+    /* Big Picture Mode: the full Porpoise interface, labelled so it's found. */
+    private View bigPictureButton() {
+        LinearLayout b = new LinearLayout(a);
+        b.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int p = Ui.dpi(a, 11);
+        b.setPadding(p, 0, Ui.dpi(a, 16), 0);
+        b.setMinimumHeight(Ui.dpi(a, 44));
+        b.setBackground(Ui.pressable(a, Ui.solid(a, 0x3345D5FF, 999), 999));
+        ImageView i = new ImageView(a);
+        i.setImageDrawable(new Icon(Icon.Kind.CONSOLE, Ui.BLUE));
+        b.addView(i, new LinearLayout.LayoutParams(Ui.dpi(a, 22), Ui.dpi(a, 22)));
+        android.widget.TextView t = Ui.text(a, a.wide() ? "Big Picture Mode" : "Big Picture", 14, Ui.TEXT, Ui.bold());
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.leftMargin = Ui.dpi(a, 8);
+        b.addView(t, tl);
+        b.setContentDescription("Big Picture Mode");
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> {
+            a.tick();
+            a.bigPicture();
+        });
+        Ui.focusRing(b, 999);
+        return b;
+    }
+
     @Override
     protected View build() {
         final Context c = a;
@@ -115,7 +141,7 @@ public final class LibraryScreen extends Screen {
         } else {
             bar.addView(iconButton(Icon.Kind.SEARCH, "Search", v -> toggleSearch()), bl);
         }
-        bar.addView(iconButton(Icon.Kind.CONSOLE, "Console Mode", v -> a.toggleConsole()), bl);
+        bar.addView(bigPictureButton(), bl);
         bar.addView(iconButton(Icon.Kind.GEAR, "Settings", v -> a.push(new SettingsScreen(a))), bl);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 

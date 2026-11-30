@@ -11,6 +11,8 @@
 #include "ui_i18n.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -88,6 +90,63 @@ const std::string &with_folder(const std::string &text)
     return g_folder_texts.emplace(text, std::move(out)).first->second;
 }
 std::string g_empty;
+
+#ifdef PORPOISE_ANDROID
+/* Android: the texts were written for a PS5 and its DualSense. On a phone
+ * they name what's in the player's hands instead: any controller (the
+ * buttons by their place, Xbox style: A at the bottom), the touchscreen. */
+bool word_at(const std::string &s, std::size_t at, std::size_t n)
+{
+    const auto edge = [](char c) { return !(std::isalnum(static_cast<unsigned char>(c)) || c == '_'); };
+    return (at == 0 || edge(s[at - 1])) && (at + n >= s.size() || edge(s[at + n]));
+}
+
+const std::string &for_android(const std::string &text)
+{
+    static const std::pair<const char *, const char *> kWords[] = {
+        {"the DualSense's", "the controller's"}, {"DualSense controllers", "controllers"},
+        {"DualSense controller", "controller"},  {"DualSense Edge", "controller"},
+        {"DualSenses", "controllers"},           {"DualSense", "controller"},
+        {"PlayStation Moves", "motion controllers"}, {"PlayStation Move", "motion controller"},
+        {"PS Moves", "motion controllers"},      {"PS Move", "motion controller"},
+        {"PS button", "Home button"},            {"PlayStation button", "Home button"},
+        {"the PS5's", "your device's"},          {"the PS5", "your device"},
+        {"a PS5", "a device"},                   {"PS5 Pro", "device"},
+        {"PS5's", "device's"},                   {"PS5", "device"},
+        {"PlayStation", "Android"},              {"touch pad", "touchscreen"},
+        {"touchpad", "touchscreen"},             {"Touch Pad", "Touchscreen"},
+        {"Touchpad", "Touchscreen"},             {"Options button", "Start button"},
+        {"Create button", "Select button"},      {"Cross", "A"},
+        {"Circle", "B"},                         {"Square", "X"},
+        {"Triangle", "Y"},                       {"R1", "RB"},
+        {"L1", "LB"},                            {"R2", "RT"},
+        {"L2", "LT"},                            {"R3", "RS"},
+        {"L3", "LS"},
+    };
+    static std::unordered_map<std::string, std::string> done;
+    static std::mutex lock;
+    std::lock_guard<std::mutex> guard(lock);
+    const auto it = done.find(text);
+    if (it != done.end())
+        return it->second;
+    std::string out = text;
+    for (const auto &w : kWords)
+    {
+        const std::size_t n = std::strlen(w.first), m = std::strlen(w.second);
+        for (std::size_t at = out.find(w.first); at != std::string::npos; at = out.find(w.first, at))
+        {
+            if (word_at(out, at, n))
+            {
+                out.replace(at, n, w.second);
+                at += m;
+            }
+            else
+                at += n;
+        }
+    }
+    return done.emplace(text, std::move(out)).first->second;
+}
+#endif
 
 const char *pick(const Entry &e, Language l)
 {
@@ -248,7 +307,11 @@ void set_folder(const std::string &dir)
 const std::string &tr(const std::string &english)
 {
     if (g_lang == Language::English)
+#ifdef PORPOISE_ANDROID
+        return for_android(with_folder(english));
+#else
         return with_folder(english);
+#endif
     const auto it = g_map.find(english);
     return with_folder(it == g_map.end() ? english : it->second);
 }
@@ -256,7 +319,7 @@ const std::string &tr(const std::string &english)
 const std::string &trc(const char *context, const std::string &english)
 {
     if (g_lang == Language::English)
-        return with_folder(english);
+        return tr(english);
     const auto it = g_map.find(std::string(context) + "|" + english);
     return it == g_map.end() ? tr(english) : with_folder(it->second);
 }

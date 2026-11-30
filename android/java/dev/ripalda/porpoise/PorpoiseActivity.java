@@ -47,13 +47,100 @@ public class PorpoiseActivity extends SDLActivity {
     protected String[] getArguments() {
         Intent i = getIntent();
         String rom = i != null ? i.getStringExtra("rom") : null;
-        if (rom == null)
-            return new String[0];
+        if (rom == null) /* Big Picture Mode: the full interface, made for 16:9 */
+            return new String[] { "--orientation=landscape" };
         String orientation = i.getStringExtra("orientation");
         boolean touch = i.getBooleanExtra("touch", true);
         return new String[] { "--rom", rom, "--exit-after-game",
                               "--orientation=" + (orientation == null ? "landscape" : orientation),
                               touch ? "--touch=on" : "--touch=off" };
+    }
+
+    /* The screen drawn at most 1080 pixels on its short side: a QHD phone or a
+     * big tablet draws the same picture as a 1080p one, scaled up by the
+     * display, at a third less work a frame or more. Touches are scaled to
+     * match (SDL reads them against the drawn size). */
+    static final class Surface extends org.libsdl.app.SDLSurface {
+        private float mSx = 1f, mSy = 1f;
+
+        Surface(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            int shortSide = Math.min(w, h);
+            if (w > 0 && h > 0 && shortSide > 1080) {
+                float k = 1080f / shortSide;
+                int bw = Math.round(w * k) & ~1, bh = Math.round(h * k) & ~1;
+                mSx = bw / (float) w;
+                mSy = bh / (float) h;
+                getHolder().setFixedSize(bw, bh);
+            } else {
+                mSx = mSy = 1f;
+                getHolder().setSizeFromLayout();
+            }
+        }
+
+        @Override
+        public boolean onTouch(View v, android.view.MotionEvent e) {
+            if (mSx == 1f && mSy == 1f)
+                return super.onTouch(v, e);
+            android.view.MotionEvent c = android.view.MotionEvent.obtain(e);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(mSx, mSy);
+            c.transform(m);
+            try {
+                return super.onTouch(v, c);
+            } finally {
+                c.recycle();
+            }
+        }
+    }
+
+    @Override
+    protected org.libsdl.app.SDLSurface createSDLSurface(Context c) {
+        return new Surface(c);
+    }
+
+    /* ---- The in-game menu (app/GameMenu), asked for by the engine ---- */
+
+    private static dev.ripalda.porpoise.app.GameMenu sMenu;
+
+    public static void showGameMenu(final String info) {
+        final PorpoiseActivity a = sInstance;
+        if (a == null)
+            return;
+        a.runOnUiThread(() -> {
+            if (sMenu != null)
+                sMenu.close();
+            sMenu = new dev.ripalda.porpoise.app.GameMenu(a, info, () -> {
+                sMenu = null;
+                if (mSurface != null)
+                    mSurface.requestFocus(); /* the game has the controller again */
+            });
+            mLayout.addView(sMenu, new android.view.ViewGroup.LayoutParams(-1, -1));
+            sMenu.bringToFront();
+        });
+    }
+
+    public static void gameMenuEvent(final String event) {
+        final PorpoiseActivity a = sInstance;
+        if (a != null)
+            a.runOnUiThread(() -> {
+                if (sMenu != null)
+                    sMenu.event(event);
+            });
+    }
+
+    public static void hideGameMenu(String unused) {
+        final PorpoiseActivity a = sInstance;
+        if (a != null)
+            a.runOnUiThread(() -> {
+                if (sMenu != null)
+                    sMenu.close();
+            });
     }
 
     /* The game ended (Porpoise's leave()): back to the app. */
@@ -67,6 +154,7 @@ public class PorpoiseActivity extends SDLActivity {
     protected void onCreate(Bundle savedInstanceState) {
         sInstance = this;
         sStorageAnswered = true; /* the app asked already */
+        dev.ripalda.porpoise.app.Ui.fonts(this);
         if (getIntent() == null || getIntent().getStringExtra("rom") == null) {
             /* Opened without a game (an old shortcut): the app instead. */
             super.onCreate(savedInstanceState);

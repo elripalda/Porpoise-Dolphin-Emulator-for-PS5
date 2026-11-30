@@ -20,7 +20,7 @@ public final class Picker {
     private Picker() {
     }
 
-    public static void show(LauncherActivity a, String title, String help, String[] options, int current, Chosen chosen) {
+    public static void show(android.app.Activity a, String title, String help, String[] options, int current, Chosen chosen) {
         final Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout col = new LinearLayout(a);
@@ -51,7 +51,8 @@ public final class Picker {
             row.setClickable(true);
             Ui.focusRing(row, 12);
             row.setOnClickListener(v -> {
-                a.tick();
+                if (a instanceof LauncherActivity)
+                    ((LauncherActivity) a).tick();
                 d.dismiss();
                 chosen.at(index);
             });

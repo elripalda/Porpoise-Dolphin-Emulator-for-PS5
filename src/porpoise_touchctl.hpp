@@ -41,6 +41,8 @@ void controller_used();
 /* Shown (a touchscreen, no controller in use, the setting on). */
 bool shown();
 void set_enabled(bool on);
+/* Settings > Controls: their size (percent, 60..160) and how solid (20..100). */
+void set_look(int size_percent, int opacity_percent);
 bool enabled();
 /* What the buttons say: GameCube (A B X Y Z) or Wii (A B 1 2 - +). */
 void set_wii(bool wii);

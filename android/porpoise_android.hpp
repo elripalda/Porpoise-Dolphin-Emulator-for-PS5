@@ -33,6 +33,14 @@ void frame_time(long long ns);
 void *net_class();
 /* The same, from a Java thread of the app's own process (no SDL there). */
 void init_classes(void *jni_env);
+/* The phone's in-game menu (PorpoiseActivity): shown with what it needs to
+ * know (key=value lines), its commands taken one at a time ("" when none),
+ * news sent back to it (a state saved), and closed. */
+void show_game_menu(const std::string &info);
+std::string take_menu_command();
+void push_menu_command(const std::string &command);
+void menu_event(const std::string &event);
+void hide_game_menu();
 /* The engine is done: its activity closes (back to the app), then the process ends. */
 void finish_engine();
 } // namespace porpoise::android

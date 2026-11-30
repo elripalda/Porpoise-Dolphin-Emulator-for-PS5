@@ -29,6 +29,7 @@
 #include <dirent.h>
 #include <exception>
 #include <pthread.h>
+#include <sstream>
 #include <string>
 #include <sys/stat.h>
 #include <time.h>
@@ -57,6 +58,7 @@
 /* Android: SDL's activity starts Porpoise at SDL_main (main is renamed). */
 #include <SDL3/SDL_main.h>
 #include "porpoise_touchctl.hpp"
+#include "porpoise_android.hpp"
 #endif
 #include "porpoise_speaker.hpp"
 #include "porpoise_banner.hpp"
@@ -1328,6 +1330,10 @@ void apply_settings()
     porpoise::pad::set_trigger_threshold(0);
     porpoise::pad::set_trigger_feel(0);
     porpoise::pacer::set_vsync(g_settings.vsync);
+#ifdef PORPOISE_ANDROID
+    porpoise::touchctl::set_enabled(g_settings.touch_controls);
+    porpoise::touchctl::set_look(g_settings.touch_size, g_settings.touch_opacity);
+#endif
     {
         /* Settings > Video > Output resolution: porpoise_vk reads it when the
          * display opens, before the settings are loaded. */
@@ -1546,6 +1552,10 @@ void list_other_discs()
                      });
 }
 
+#ifdef PORPOISE_ANDROID
+void show_android_menu(); /* below */
+#endif
+
 void menu_opened(void *)
 {
     g_menu_open = true;
@@ -1571,26 +1581,18 @@ void menu_opened(void *)
                 current = own + int(i);
     }
     g_app.set_menu_discs(std::move(numbers), current, std::move(titles));
+#ifdef PORPOISE_ANDROID
+    show_android_menu();
+    return;
+#endif
     g_app.open_game_menu(g_playing, &g_play);
 }
 
 void poll_shots(const porpoise::pad::State *pad); /* below */
 
-int menu_paused(void *)
+/* A setting changed in the in-game menu: applied to the running game. */
+void apply_menu_key(const std::string &key)
 {
-    const porpoise::pad::State &pad = porpoise::pad::state();
-    porpoise::ui::Input in;
-    in.held = pad.buttons;
-    /* A real Wii Remote works the in-game menu too (the game has the
-     * DolphinBar: its buttons from the reports as they come). */
-    in.wii = porpoise::ui::wii_menu_bits(porpoise::usbhid::remote_buttons());
-    in.stick_x = pad.left_x / 32768.0f;
-    in.stick_y = pad.left_y / 32768.0f;
-    g_app.set_sound_pulled(porpoise::audio::pulling());
-    const int answer = g_app.update_game_menu(in, 1.0 / 60.0);
-    /* Applied settings take effect right away, each in turn. */
-    for (std::string key = g_app.take_menu_change(); !key.empty(); key = g_app.take_menu_change())
-    {
     if (key == "volume")
         porpoise::audio::set_volume(g_play.volume / 10.0f);
     else if (key == "muted")
@@ -1678,6 +1680,29 @@ int menu_paused(void *)
         apply_game_controls(porpoise::pad::wii().active);
     }
     }
+
+#ifdef PORPOISE_ANDROID
+int android_menu_paused(); /* below: the phone's own in-game menu */
+#endif
+
+int menu_paused(void *)
+{
+#ifdef PORPOISE_ANDROID
+    return android_menu_paused();
+#endif
+    const porpoise::pad::State &pad = porpoise::pad::state();
+    porpoise::ui::Input in;
+    in.held = pad.buttons;
+    /* A real Wii Remote works the in-game menu too (the game has the
+     * DolphinBar: its buttons from the reports as they come). */
+    in.wii = porpoise::ui::wii_menu_bits(porpoise::usbhid::remote_buttons());
+    in.stick_x = pad.left_x / 32768.0f;
+    in.stick_y = pad.left_y / 32768.0f;
+    g_app.set_sound_pulled(porpoise::audio::pulling());
+    const int answer = g_app.update_game_menu(in, 1.0 / 60.0);
+    /* Applied settings take effect right away, each in turn. */
+    for (std::string key = g_app.take_menu_change(); !key.empty(); key = g_app.take_menu_change())
+        apply_menu_key(key);
     /* Save states, asked for in the menu, done here on the core's thread. */
     const porpoise::ui::App::MenuRequest request = g_app.take_menu_request();
     if (request.kind != porpoise::ui::App::MenuRequest::None && g_playing)
@@ -1727,6 +1752,134 @@ int menu_paused(void *)
     }
     return answer;
 }
+
+#ifdef PORPOISE_ANDROID
+/* The phone's own in-game menu: an Android sheet over the game
+ * (PorpoiseActivity's GameMenu), sized for a phone. It sends what the player
+ * chose as short commands (porpoise::android::take_menu_command), done here
+ * on the core's thread while the game is paused:
+ *   resume | quit | restart | save N | load N | ff N | set KEY VALUE | touch */
+std::string android_menu_info()
+{
+    std::string out;
+    auto line = [&](const std::string &k, const std::string &v) { out += k + "=" + v + "\n"; };
+    line("title", g_playing ? (g_playing->title.empty() ? g_playing->file : g_playing->title) : "");
+    line("wii", porpoise::pad::wii().active ? "1" : "0");
+    if (g_playing)
+    {
+        const std::string key = porpoise::ui::Library::key_of(*g_playing);
+        for (int i = 0; i < porpoise::states::kSlots; ++i)
+        {
+            const porpoise::states::Slot sl = porpoise::states::slot(key, i);
+            line("slot" + std::to_string(i + 1), sl.exists ? std::to_string(sl.time) : "0");
+            line("shot" + std::to_string(i + 1), sl.exists ? sl.picture_path : "");
+        }
+    }
+    for (const char *k : {"resolution", "frame_gen", "fps_overlay", "screen_filter", "wide", "aspect", "volume",
+                          "wii_pointer", "smaa", "dynamic_res", "muted"})
+        line(k, g_play.get(k));
+    line("touch_controls", g_settings.touch_controls ? "1" : "0");
+    line("touch_size", std::to_string(g_settings.touch_size));
+    line("touch_opacity", std::to_string(g_settings.touch_opacity));
+    line("ff", std::to_string(g_app.menu_fast_forward()));
+    return out;
+}
+
+void show_android_menu()
+{
+    porpoise::android::show_game_menu(android_menu_info());
+}
+
+int android_menu_paused()
+{
+    int answer = porpoise::core::kMenuStay;
+    for (std::string cmd = porpoise::android::take_menu_command(); !cmd.empty();
+         cmd = porpoise::android::take_menu_command())
+    {
+        const std::size_t sp = cmd.find(' ');
+        const std::string verb = cmd.substr(0, sp), rest = sp == std::string::npos ? "" : cmd.substr(sp + 1);
+        const std::string game = g_playing ? porpoise::ui::Library::key_of(*g_playing) : "";
+        if (verb == "resume")
+            answer = porpoise::core::kMenuResume;
+        else if (verb == "quit")
+            answer = porpoise::core::kMenuLibrary;
+        else if (verb == "restart")
+            answer = porpoise::core::kMenuRestart;
+        else if ((verb == "save" || verb == "load") && g_playing)
+        {
+            const int slot = std::clamp(std::atoi(rest.c_str()), 1, porpoise::states::kSlots) - 1;
+            if (verb == "save")
+            {
+                if (!porpoise::states::save(game, slot))
+                    porpoise::android::menu_event("saved " + std::to_string(slot + 1) + " 0");
+            }
+            else
+            {
+                porpoise::states::wait();
+                const bool ok = porpoise::states::load(game, slot);
+                porpoise::android::menu_event("loaded " + std::to_string(slot + 1) + (ok ? " 1" : " 0"));
+                if (ok)
+                    answer = porpoise::core::kMenuResume; /* straight back into the game, from there */
+            }
+        }
+        else if (verb == "ff")
+        {
+            const int speed = std::atoi(rest.c_str());
+            while (g_app.menu_fast_forward() != speed && speed >= 1 && speed <= 4)
+            {
+                const int was = g_app.menu_fast_forward();
+                g_app.step_fast_forward();
+                if (g_app.menu_fast_forward() == was)
+                    break;
+            }
+            porpoise::core::set_fast_forward(g_app.menu_fast_forward());
+        }
+        else if (verb == "set")
+        {
+            /* One of the game's settings: kept as this game's own, then applied. */
+            const std::size_t sp2 = rest.find(' ');
+            const std::string key = rest.substr(0, sp2), value = sp2 == std::string::npos ? "" : rest.substr(sp2 + 1);
+            if (!key.empty() && g_play.set(key, value) && g_playing)
+            {
+                const std::string path = g_data + "/game-settings/" + porpoise::ui::Library::settings_key_of(*g_playing) + ".ini";
+                std::vector<std::string> keys = porpoise::Settings::keys_in(path);
+                if (std::find(keys.begin(), keys.end(), key) == keys.end())
+                    keys.push_back(key);
+                mkdir((g_data + "/game-settings").c_str(), 0777);
+                g_play.save_keys(path, keys);
+                apply_menu_key(key);
+            }
+        }
+        else if (verb == "touch")
+        {
+            /* The touch controls (everyone's: the app keeps them in settings.ini). */
+            std::istringstream in(rest);
+            int on = 1, size = 100, opacity = 80;
+            in >> on >> size >> opacity;
+            g_settings.touch_controls = on != 0;
+            g_settings.touch_size = size;
+            g_settings.touch_opacity = opacity;
+            porpoise::touchctl::set_enabled(on != 0);
+            porpoise::touchctl::set_look(size, opacity);
+        }
+    }
+    {
+        int slot = 0;
+        bool ok = false;
+        if (porpoise::states::take_finished(slot, ok))
+            porpoise::android::menu_event("saved " + std::to_string(slot + 1) + (ok ? " 1" : " 0"));
+    }
+    porpoise::sound::pump();
+    if (answer != porpoise::core::kMenuStay)
+    {
+        porpoise::android::hide_game_menu();
+        g_menu_open = false;
+        porpoise::audio::flush();
+        porpoise::audio::set_source_rate(g_game_rate);
+    }
+    return answer;
+}
+#endif
 
 /* Testing the Wii Remote: what player 1's controller feels, and where the
  * pointer is, over the game. */
@@ -2634,8 +2787,10 @@ void launch_frame(bool core_frame, double fps, void *)
         if (g_arcade_hint_from < 0)
             draw_fg_hint();
     }
+#ifndef PORPOISE_ANDROID
     if (g_menu_open)
-        g_app.draw_game_menu(g_time);
+        g_app.draw_game_menu(g_time); /* (Android: the phone's own menu, over the game) */
+#endif
     porpoise::ui::draw_wiimote_notices(g_gfx); /* real Wii Remotes coming and going, over everything */
     g_app.draw_curtain(g_curtain);
 }

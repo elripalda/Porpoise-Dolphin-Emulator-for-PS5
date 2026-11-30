@@ -161,8 +161,9 @@ public final class SettingsScreen extends Screen {
                     "Standard: the bottom button is A and the right one is B. GameCube: the right button is A, as on the GameCube controller.",
                     0, 1, "GameCube", "Standard")
             .toggle("rumble", "Rumble", "Controllers rumble when games rumble.", true)
-            .appChoice("console_mode", "Console Mode",
-                       "The cover flow for controllers and TVs. Auto: when you pick up a controller.", 0, "Auto", "Always", "Never"));
+            .appChoice("console_mode", "Open Big Picture Mode",
+                       "The full Porpoise interface, made for controllers and TVs: every library view, game cases, achievements, cheats and themes.",
+                       0, "When A Controller Is Used", "Every Time", "Only When I Ask"));
         mSections.add(new Section("Audio", Icon.Kind.INFO)
             .choice("volume", "Volume", "Games' volume.", 0, 10, "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%")
             .choice("audio_buffer", "Audio Buffer", "Safe holds more sound ready, against crackling, for a little delay.", 0, 1,

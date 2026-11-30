@@ -17,6 +17,7 @@ namespace porpoise::touchctl
 {
 namespace
 {
+std::atomic<int> g_size{100}, g_opacity{80}; /* Settings > Controls: the touch controls' size and see-through */
 /* The console's pad bits (as porpoise_pad.cpp reads them). */
 constexpr std::uint32_t kL3 = 0x000002u, kR3 = 0x000004u, kOptions = 0x000008u, kUp = 0x000010u,
                         kRight = 0x000020u, kDown = 0x000040u, kLeft = 0x000080u, kL2 = 0x000100u,
@@ -79,6 +80,7 @@ const Button kWii[] = {
     {TopMiddle, 0, 70, 36, kTouchPad, "-", 0xE8EEF8, Kind::Button, false},
     {TopMiddle, 250, 70, 40, kR3, "Home", 0xE8EEF8, Kind::Button, true},
     {TopMiddle, -180, 70, 40, kOptions | kTouchPad, "Menu", 0x45D5FF, Kind::Button, true},
+    {TopRight, 140, 300, 40, kR1, "Center", 0x45D5FF, Kind::Button, true}, /* the pointer back to the middle */
 };
 /* The D-pad: a cross of four, from the bottom left. */
 constexpr float kDpadDX = 175, kDpadDY = 560, kDpadStep = 62, kDpadR = 40;
@@ -110,6 +112,7 @@ Frame frame()
     /* Over the game: 1080 units tall (but never under 1500 across). Below it:
      * at least 1180 across and 900 down, so both hands' controls fit. */
     f.k = f.split ? std::min(a.w / 1180.0f, a.h / 900.0f) : std::min(a.h / 1080.0f, a.w / 1500.0f);
+    f.k *= std::clamp(g_size.load(), 60, 160) / 100.0f; /* Settings > Controls > Size */
     f.k = std::max(f.k, 0.05f);
     f.w = a.w / f.k;
     f.h = a.h / f.k;
@@ -306,6 +309,12 @@ bool enabled()
     return g_enabled;
 }
 
+void set_look(int size_percent, int opacity_percent)
+{
+    g_size = std::clamp(size_percent, 60, 160);
+    g_opacity = std::clamp(opacity_percent, 20, 100);
+}
+
 void set_wii(bool wii)
 {
     g_wii = wii;
@@ -325,6 +334,8 @@ void draw(porpoise::ui::Gfx &g)
         right = g_right;
     }
     const bool wii = g_wii;
+    const float op = std::clamp(g_opacity.load(), 20, 100) / 80.0f; /* 80 is how they were made */
+    auto rgbo = [op](std::uint32_t c, float a) { return porpoise::ui::rgba(c, std::clamp(a * op, 0.0f, 1.0f)); };
     const Frame f = frame();
     /* Layout units -> the Gfx's design space (its 16:9 area sits somewhere
      * in the window; what is drawn outside it still shows: set_window). */
@@ -335,12 +346,12 @@ void draw(porpoise::ui::Gfx &g)
     if (f.split)
     {
         /* Below the game: a quiet panel so the controls have a home. */
-        g.panel(X(0), Y(0), f.w * S, f.h * S, rgba(0x05080F, 0.92f), 1, 0, rgba(0x45D5FF, 0.18f), 1.2f);
+        g.panel(X(0), Y(0), f.w * S, f.h * S, porpoise::ui::rgba(0x05080F, 0.92f), 1, 0, porpoise::ui::rgba(0x45D5FF, 0.18f), 1.2f);
     }
     auto disc = [&](float x, float y, float r, std::uint32_t colour, bool down) {
-        g.blob(x, y + 6 * S, r * 2.5f, r * 2.5f, rgba(0x000000, 0.18f));
-        g.panel(x - r, y - r, r * 2, r * 2, rgba(down ? colour : 0x0A1020, down ? 0.55f : 0.34f), 1, r,
-                rgba(colour, down ? 0.95f : 0.55f), 2.4f, down ? 14.0f : 0.0f);
+        g.blob(x, y + 6 * S, r * 2.5f, r * 2.5f, rgbo(0x000000, 0.18f));
+        g.panel(x - r, y - r, r * 2, r * 2, rgbo(down ? colour : 0x0A1020, down ? 0.55f : 0.34f), 1, r,
+                rgbo(colour, down ? 0.95f : 0.55f), 2.4f, down ? 14.0f : 0.0f);
     };
     for (const Button &b : buttons())
     {
@@ -353,13 +364,13 @@ void draw(porpoise::ui::Gfx &g)
         {
             /* Start and Menu: pills. */
             const float w = std::max(r * 2.6f, g.measure(Font::Bold, 26 * S, label) + 44 * S), h = r * 1.4f;
-            g.panel(bx - w * 0.5f, by - h * 0.5f, w, h, rgba(down ? b.colour : 0x0A1020, down ? 0.5f : 0.34f), 1,
-                    h * 0.5f, rgba(b.colour, down ? 0.95f : 0.55f), 2.0f);
-            g.text_mid(Font::Bold, 26 * S, bx, by, rgba(0xF4F7FF, 0.92f), Align::Center, label);
+            g.panel(bx - w * 0.5f, by - h * 0.5f, w, h, rgbo(down ? b.colour : 0x0A1020, down ? 0.5f : 0.34f), 1,
+                    h * 0.5f, rgbo(b.colour, down ? 0.95f : 0.55f), 2.0f);
+            g.text_mid(Font::Bold, 26 * S, bx, by, rgbo(0xF4F7FF, 0.92f), Align::Center, label);
             continue;
         }
         disc(bx, by, r, b.colour, down);
-        g.text_mid(Font::ExtraBold, r * 0.78f, bx, by, rgba(0xF4F7FF, down ? 1.0f : 0.85f), Align::Center, label);
+        g.text_mid(Font::ExtraBold, r * 0.78f, bx, by, rgbo(0xF4F7FF, down ? 1.0f : 0.85f), Align::Center, label);
     }
     /* The D-pad. */
     const struct
@@ -373,15 +384,15 @@ void draw(porpoise::ui::Gfx &g)
     {
         const float x = X(dpx + a.dx * kDpadStep), y = Y(dpy + a.dy * kDpadStep), r = kDpadR * S;
         const bool down = (last.buttons & a.bit) != 0;
-        g.panel(x - r, y - r, r * 2, r * 2, rgba(down ? 0x45D5FF : 0x0A1020, down ? 0.5f : 0.34f), 1, 14 * S,
-                rgba(0xE8EEF8, down ? 0.95f : 0.5f), 2.0f);
-        g.glyph(Glyph::Arrow, x, y, 24 * S, rgba(0xF4F7FF, 0.85f), a.rot);
+        g.panel(x - r, y - r, r * 2, r * 2, rgbo(down ? 0x45D5FF : 0x0A1020, down ? 0.5f : 0.34f), 1, 14 * S,
+                rgbo(0xE8EEF8, down ? 0.95f : 0.5f), 2.0f);
+        g.glyph(Glyph::Arrow, x, y, 24 * S, rgbo(0xF4F7FF, 0.85f), a.rot);
     }
     /* The sticks: a ring where they rest (or where the thumb started) and the knob. */
     auto stick = [&](const Stick &st, float hx, float hy, float scale, const char *label) {
         const float cx = X(st.active ? st.cx : hx), cy = Y(st.active ? st.cy : hy);
         const float ring = kStickRadius * scale * S;
-        g.panel(cx - ring, cy - ring, ring * 2, ring * 2, rgba(0x0A1020, 0.22f), 1, ring, rgba(0xE8EEF8, 0.35f), 2.0f);
+        g.panel(cx - ring, cy - ring, ring * 2, ring * 2, rgbo(0x0A1020, 0.22f), 1, ring, rgbo(0xE8EEF8, 0.35f), 2.0f);
         float kx = cx, ky = cy;
         if (st.active)
         {
@@ -393,10 +404,10 @@ void draw(porpoise::ui::Gfx &g)
             ky += dy * scale * S;
         }
         const float knob = 54 * scale * S;
-        g.panel(kx - knob, ky - knob, knob * 2, knob * 2, rgba(0x45D5FF, st.active ? 0.5f : 0.28f), 1, knob,
-                rgba(0x45D5FF, 0.85f), 2.4f, st.active ? 12.0f : 0.0f);
+        g.panel(kx - knob, ky - knob, knob * 2, knob * 2, rgbo(0x45D5FF, st.active ? 0.5f : 0.28f), 1, knob,
+                rgbo(0x45D5FF, 0.85f), 2.4f, st.active ? 12.0f : 0.0f);
         if (label)
-            g.text_mid(Font::Bold, 26 * scale * S, kx, ky, rgba(0xF4F7FF, 0.9f), Align::Center, label);
+            g.text_mid(Font::Bold, 26 * scale * S, kx, ky, rgbo(0xF4F7FF, 0.9f), Align::Center, label);
     };
     stick(left, 340, f.h - 260, 1.0f, nullptr);
     stick(right, f.w - 600, f.h - 180, 0.62f, wii ? nullptr : "C");

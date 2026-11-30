@@ -14,6 +14,8 @@
 #include <cstring>
 #include <dirent.h>
 #include <string>
+#include <mutex>
+#include <deque>
 #include <thread>
 #include <atomic>
 #include <sys/stat.h>
@@ -436,6 +438,65 @@ void init_classes(void *jni_env)
         g_net = find(e, "dev/ripalda/porpoise/PorpoiseNet");
 }
 
+namespace
+{
+std::mutex g_menu_lock;
+std::deque<std::string> g_menu_commands;
+
+void call_static_string(const char *method, const std::string &arg)
+{
+    JNIEnv *e = env();
+    if (!e || !g_activity)
+        return;
+    jmethodID m = e->GetStaticMethodID(g_activity, method, "(Ljava/lang/String;)V");
+    if (!m)
+    {
+        e->ExceptionClear();
+        return;
+    }
+    jstring s = e->NewStringUTF(arg.c_str());
+    e->CallStaticVoidMethod(g_activity, m, s);
+    if (e->ExceptionCheck())
+        e->ExceptionClear();
+    e->DeleteLocalRef(s);
+}
+} // namespace
+
+void show_game_menu(const std::string &info)
+{
+    {
+        std::lock_guard<std::mutex> lock(g_menu_lock);
+        g_menu_commands.clear();
+    }
+    call_static_string("showGameMenu", info);
+}
+
+std::string take_menu_command()
+{
+    std::lock_guard<std::mutex> lock(g_menu_lock);
+    if (g_menu_commands.empty())
+        return {};
+    std::string c = std::move(g_menu_commands.front());
+    g_menu_commands.pop_front();
+    return c;
+}
+
+void menu_event(const std::string &event)
+{
+    call_static_string("gameMenuEvent", event);
+}
+
+void hide_game_menu()
+{
+    call_static_string("hideGameMenu", "");
+}
+
+void push_menu_command(const std::string &c)
+{
+    std::lock_guard<std::mutex> lock(g_menu_lock);
+    g_menu_commands.push_back(c);
+}
+
 void finish_engine()
 {
     JNIEnv *e = env();
@@ -457,3 +518,13 @@ void *net_class()
     return g_net;
 }
 } // namespace porpoise::android
+
+/* The menu's buttons (PorpoiseActivity's GameMenu, on Android's UI thread). */
+extern "C" JNIEXPORT void JNICALL Java_dev_ripalda_porpoise_Native_menuCommand(JNIEnv *e, jclass, jstring cmd)
+{
+    if (!cmd)
+        return;
+    const char *c = e->GetStringUTFChars(cmd, nullptr);
+    porpoise::android::push_menu_command(c ? c : "");
+    e->ReleaseStringUTFChars(cmd, c);
+}

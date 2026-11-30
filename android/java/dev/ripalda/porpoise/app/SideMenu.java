@@ -67,16 +67,8 @@ public final class SideMenu extends FrameLayout {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dpi(a, 170), -2);
         lp.bottomMargin = Ui.dpi(a, 22);
         mPanel.addView(logo, lp);
-        item(Icon.Kind.GRID, "Library", () -> {
-            a.popToRoot();
-            if (a.top() instanceof ConsoleScreen)
-                a.toggleConsole();
-        });
-        item(Icon.Kind.CONSOLE, "Console Mode", () -> {
-            a.popToRoot();
-            if (!(a.top() instanceof ConsoleScreen))
-                a.toggleConsole();
-        });
+        item(Icon.Kind.GRID, "Library", a::popToRoot);
+        item(Icon.Kind.CONSOLE, "Big Picture Mode", a::bigPicture);
         item(Icon.Kind.FOLDER, "Game Folders", () -> a.push(new FoldersScreen(a)));
         item(Icon.Kind.GEAR, "Settings", () -> a.push(new SettingsScreen(a)));
         item(Icon.Kind.REFRESH, "Search For Games Again", () -> {

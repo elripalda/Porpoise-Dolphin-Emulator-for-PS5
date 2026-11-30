@@ -1966,8 +1966,21 @@ void Gfx::fx(int which, float strength)
 {
     Vertex v[4]{};
     float pos[4][4];
-    corners_flat(0, 0, kDesignW, kDesignH, pos);
-    const float local[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    /* The design area, or the whole window round it (set_window): the room
+     * goes on to the screen's edges, past a 16:9 box. */
+    float x0 = 0, y0 = 0, x1 = kDesignW, y1 = kDesignH;
+    if (win_w_ > 0 && win_h_ > 0 && target_w_ > 0 && target_h_ > 0)
+    {
+        x0 = -origin_x_ * kDesignW / target_w_;
+        x1 = (win_w_ - origin_x_) * kDesignW / target_w_;
+        y0 = -origin_y_ * kDesignH / target_h_;
+        y1 = (win_h_ - origin_y_) * kDesignH / target_h_;
+    }
+    corners_flat(x0, y0, x1 - x0, y1 - y0, pos);
+    const float local[4][2] = {{x0 / kDesignW, y0 / kDesignH},
+                               {x1 / kDesignW, y0 / kDesignH},
+                               {x1 / kDesignW, y1 / kDesignH},
+                               {x0 / kDesignW, y1 / kDesignH}};
     for (int i = 0; i < 4; ++i)
     {
         std::memcpy(v[i].pos, pos[i], sizeof pos[i]);

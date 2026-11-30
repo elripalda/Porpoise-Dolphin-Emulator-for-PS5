@@ -67,6 +67,11 @@ struct Settings
     std::string border;      /* "" none, or a border's name (built in, or a PNG in /data/porpoise/borders) */
     std::string online_dns;  /* Wii games online: the DNS server to ask ("" the console's own; global only) */
     bool fps_overlay = false;
+    /* Android: the on-screen controls (porpoise_touchctl): shown, their size
+     * (percent) and how solid they are (percent). */
+    bool touch_controls = true;
+    int touch_size = 100;
+    int touch_opacity = 80;
     int output_res = 0;           /* the picture sent to the TV: 0 the PS5's own, 1 1080p, 2 1440p, 3 4K (next start) */
     int refresh_mode = 0;         /* 0 fixed 120 Hz (the PS5's VRR off for Porpoise), 1 VRR (next start) */
     bool vsync = true;            /* frames on the TV's own vblank (porpoise_pacer); off: Porpoise's timer */
