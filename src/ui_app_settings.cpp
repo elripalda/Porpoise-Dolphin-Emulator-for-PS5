@@ -931,6 +931,10 @@ void App::add_game_rows(Settings &t, bool per_game)
     choice("quick_slot", "Quick Save Buttons", kQuickSlotHelp, &t.quick_slot, 0, kQuickSlotValues);
     choice("turbo", "Turbo Button", kTurboHelp, &t.turbo, 0, kTurboValues);
     choice("trigger_feel", "Trigger Click", kTriggerFeelHelp, &t.trigger_feel, 0, kTriggerFeelValues);
+    choice("trigger_press", "Trigger Press Point",
+           "How far L2 and R2 go down before they count as a button press. Further keeps a light touch from "
+           "pressing them; the GameCube's analog L and R still follow the whole trigger.",
+           &t.trigger_press, 0, {"Light Touch", "A Quarter", "Halfway", "Three Quarters"});
     if (!per_game)
     {
         static const char *const kLightRows[4] = {"Light Bar, Player 1", "Light Bar, Player 2", "Light Bar, Player 3",

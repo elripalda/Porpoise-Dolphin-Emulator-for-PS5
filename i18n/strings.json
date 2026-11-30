@@ -9590,5 +9590,29 @@
  {
   "en": "A USB Bluetooth adapter for the Switch 2's GameCube controller without its cable: press the SYNC button on top of the controller. Cross opens its details.",
   "section": "4.1: Controllers & Accessories, a USB Bluetooth adapter"
+ },
+ {
+  "en": "Trigger Press Point",
+  "section": "5.0"
+ },
+ {
+  "en": "How far L2 and R2 go down before they count as a button press. Further keeps a light touch from pressing them; the GameCube's analog L and R still follow the whole trigger.",
+  "section": "5.0"
+ },
+ {
+  "en": "Light Touch",
+  "section": "5.0"
+ },
+ {
+  "en": "A Quarter",
+  "section": "5.0"
+ },
+ {
+  "en": "Halfway",
+  "section": "5.0"
+ },
+ {
+  "en": "Three Quarters",
+  "section": "5.0"
  }
 ]

@@ -110,6 +110,7 @@ const Field kFields[] = {
     {"shot_buttons", nullptr, &Settings::shot_buttons, 0, 1},
     {"turbo", &Settings::turbo, nullptr, 0, 8},
     {"trigger_feel", &Settings::trigger_feel, nullptr, 0, 3},
+    {"trigger_press", &Settings::trigger_press, nullptr, 0, 3},
     {"light_1", &Settings::light_1, nullptr, 0, 9},
     {"light_2", &Settings::light_2, nullptr, 0, 9},
     {"light_3", &Settings::light_3, nullptr, 0, 9},

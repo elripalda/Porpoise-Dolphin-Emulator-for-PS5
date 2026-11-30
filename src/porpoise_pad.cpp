@@ -453,6 +453,9 @@ constexpr ScePadLightBarParam kLightColours[kLightColourCount] = {
 int g_light[kMaxPlayers] = {0, 1, 2, 3};
 std::atomic<int> g_trigger_feel{0}; /* set_trigger_feel */
 std::atomic<int> g_turbo{-1};       /* set_turbo: the control, or -1 */
+/* 5.0 (#45): how far L2 / R2 go down before they count as pressed, in percent
+ * of their travel (set_trigger_threshold); 0 leaves it to the controller. */
+std::atomic<int> g_trigger_threshold{0};
 std::atomic<bool> g_quick_buttons{false};
 std::atomic<bool> g_shot_buttons{true};
 /* Dolphin reads input and sets rumble from its own CPU thread while the main
@@ -1016,6 +1019,16 @@ State read_slot(Slot &slot)
     std::uint32_t b = newest->buttons;
     std::uint8_t right_trigger = newest->right_trigger;
     std::uint8_t left_trigger = newest->left_trigger;
+    /* 5.0 (#45): L2 / R2 as buttons only past the chosen point of their travel,
+     * so a light touch doesn't press them. Their analog value is untouched. */
+    if (const int threshold = g_trigger_threshold.load(std::memory_order_relaxed); threshold > 0)
+    {
+        const int at = threshold * 255 / 100;
+        if (left_trigger < at)
+            b &= ~pad_l2;
+        if (right_trigger < at)
+            b &= ~pad_r2;
+    }
     State next;
     const bool quick = g_quick_buttons.load(std::memory_order_relaxed);
     const bool shot = g_shot_buttons.load(std::memory_order_relaxed);
@@ -1579,6 +1592,11 @@ void set_light_colours(const int *colours)
         if (g_slots[player].handle >= 0)
             (void)scePadSetLightBar(g_slots[player].handle, &kLightColours[g_light[player]]);
     }
+}
+
+void set_trigger_threshold(int percent)
+{
+    g_trigger_threshold.store(std::clamp(percent, 0, 95), std::memory_order_relaxed);
 }
 
 void set_turbo(int control)

@@ -338,6 +338,8 @@ void set_shot_buttons(bool enabled);
 /* Turbo: while this control (Control, -1 none) is held, it presses and lets go
  * about fifteen times a second. Only in games. */
 void set_turbo(int control);
+/* 5.0 (#45): L2 / R2 count as pressed only past this percent of their travel (0: the controller's own). */
+void set_trigger_threshold(int percent);
 /* The light bar's colour for each player: an index into kLightColours. */
 constexpr int kLightColourCount = 10;
 void set_light_colours(const int *colours /* kMaxPlayers */);

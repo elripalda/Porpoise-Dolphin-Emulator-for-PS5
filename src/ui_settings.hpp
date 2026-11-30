@@ -247,6 +247,8 @@ struct Settings
     bool shot_buttons = true; /* touch pad + Square: a screenshot */
     int turbo = 0;          /* the turbo button: 0 none, then kTurboControls */
     int trigger_feel = 2;   /* adaptive triggers as the GameCube's L and R: 0 off, 1 light, 2 firm, 3 extra firm */
+    int trigger_press = 0;  /* 5.0 (#45): L2 / R2 as buttons from: 0 a light touch, 1 a quarter, 2 halfway, 3 three quarters */
+    int trigger_press_percent() const { return trigger_press == 1 ? 25 : trigger_press == 2 ? 50 : trigger_press == 3 ? 75 : 0; }
     /* Each player's light bar colour (porpoise::pad::kLightColours): blue, red, green, pink. */
     int light_1 = 0, light_2 = 1, light_3 = 2, light_4 = 3;
     /* The controls turbo can be on, after "none" (porpoise::pad::Control). */

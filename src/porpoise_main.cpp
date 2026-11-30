@@ -1219,6 +1219,7 @@ void apply_game_controls(bool wii_game)
     porpoise::pad::set_quick_buttons(g_play.quick_slot > 0);
     porpoise::pad::set_shot_buttons(g_play.shot_buttons);
     porpoise::pad::set_turbo(g_play.turbo_control());
+    porpoise::pad::set_trigger_threshold(g_play.trigger_press_percent());
     const bool gamecube_triggers = !wii_game || g_play.wii_controller == porpoise::pad::WiiGameCube;
     porpoise::pad::set_trigger_feel(gamecube_triggers ? g_play.trigger_feel : 0);
 }
@@ -1274,6 +1275,7 @@ void apply_settings()
     porpoise::pad::set_quick_buttons(false);
     porpoise::pad::set_shot_buttons(false);
     porpoise::pad::set_turbo(-1);
+    porpoise::pad::set_trigger_threshold(0);
     porpoise::pad::set_trigger_feel(0);
     porpoise::pacer::set_vsync(g_settings.vsync);
     {
