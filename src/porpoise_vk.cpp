@@ -775,6 +775,11 @@ std::mutex present_mutex;
  * pipeline and the per-slot sync stay; the slot count the core was told stays
  * too. */
 bool g_swapchain_stale = false;
+#ifdef __ANDROID__
+/* Android took the window's surface away (the app went to the background, or
+ * the screen turned off): the swapchain is made on a new one. */
+bool g_surface_gone = false;
+#endif
 
 bool recreate_swapchain()
 {
@@ -800,6 +805,21 @@ bool recreate_swapchain()
     }
     vkDestroySwapchainKHR(s.device, s.swapchain, nullptr);
     s.swapchain = VK_NULL_HANDLE;
+#ifdef __ANDROID__
+    if (porpoise::platform::take_surface_lost() || g_surface_gone)
+    {
+        g_surface_gone = false;
+        vkDestroySurfaceKHR(s.instance, s.surface, nullptr);
+        s.surface = VK_NULL_HANDLE;
+        if (!SDL_Vulkan_CreateSurface(porpoise::platform::window(), s.instance, nullptr, &s.surface))
+        {
+            ps5::debug::mark((std::string("vk: no new surface: ") + SDL_GetError()).c_str());
+            g_surface_gone = true;
+            return false;
+        }
+        ps5::debug::mark("vk: a new surface (back from the background)");
+    }
+#endif
     s.extent = {std::uint32_t(w), std::uint32_t(h)};
     const unsigned slots = s.slots;
     if (!create_swapchain())
@@ -877,9 +897,13 @@ bool present_frame(const float clear[3], Draw draw, Before before, void *before_
     clock_gettime(CLOCK_MONOTONIC, &wait_end);
     s.last_wait_ns = (wait_end.tv_sec - wait_start.tv_sec) * 1000000000LL + (wait_end.tv_nsec - wait_start.tv_nsec);
 #ifdef PORPOISE_DESKTOP
-    if (acquired == VK_ERROR_OUT_OF_DATE_KHR || acquired == VK_SUBOPTIMAL_KHR)
+    if (acquired == VK_ERROR_OUT_OF_DATE_KHR || acquired == VK_SUBOPTIMAL_KHR || acquired == VK_ERROR_SURFACE_LOST_KHR)
         g_swapchain_stale = true;
-    if (acquired == VK_ERROR_OUT_OF_DATE_KHR)
+#ifdef __ANDROID__
+    if (acquired == VK_ERROR_SURFACE_LOST_KHR)
+        g_surface_gone = true;
+#endif
+    if (acquired == VK_ERROR_OUT_OF_DATE_KHR || acquired == VK_ERROR_SURFACE_LOST_KHR)
         return false;
 #endif
     if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR)
@@ -1004,7 +1028,18 @@ bool present_frame(const float clear[3], Draw draw, Before before, void *before_
              * signals it once the queue is idle. */
             (void)vkQueueSubmit(s.queue, 0, nullptr, s.fences[slot]);
         }
+#ifdef PORPOISE_DESKTOP
+        const VkResult presented = vkQueuePresentKHR(s.queue, &present_info);
+        if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR ||
+            presented == VK_ERROR_SURFACE_LOST_KHR)
+            g_swapchain_stale = true;
+#ifdef __ANDROID__
+        if (presented == VK_ERROR_SURFACE_LOST_KHR)
+            g_surface_gone = true;
+#endif
+#else
         (void)vkQueuePresentKHR(s.queue, &present_info);
+#endif
     }
     s.index = (s.index + 1) % s.slots;
     return true;

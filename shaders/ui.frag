@@ -21,6 +21,7 @@ layout(push_constant) uniform Push {
     vec4 extra;  /* still background (0/1), background kind, colour filter, panel style */
     vec4 look0;  /* the theme's first light (rgb), w: its effect strength */
     vec4 look1;  /* the theme's second light (rgb), w: spare */
+    vec4 origin; /* xy: where the design area starts in the frame (Android's wider screens), zw: spare */
 } pc;
 
 layout(location = 0) out vec4 o;
@@ -998,7 +999,7 @@ vec4 liquid_panel(vec2 p, vec2 shape, vec2 quad)
     float bend = band * band * band;
 
     vec2 res = pc.screen.xy;
-    vec2 suv = gl_FragCoord.xy / res;
+    vec2 suv = (gl_FragCoord.xy - pc.origin.xy) / res;
     /* How far the room is pulled, in screen units: small pieces bend it less. */
     float calm = calm_k();
     float k = bend * 26.0 / res.y * mix(0.25, 1.0, smoothstep(50.0, 220.0, min(shape.x, shape.y))) *
@@ -1075,7 +1076,7 @@ vec4 frost_panel(vec2 p, vec2 shape, bool over)
 
     /* The room through it, bent a hair at the very edge. */
     vec2 res = pc.screen.xy;
-    vec2 suv = gl_FragCoord.xy / res;
+    vec2 suv = (gl_FragCoord.xy - pc.origin.xy) / res;
     vec2 inner = clamp(p, -(b - r), b - r);
     vec2 n = p - inner;
     float nl = length(n);

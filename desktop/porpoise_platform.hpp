@@ -27,6 +27,31 @@ std::string absolute(const std::string &path);
 /* A game is running: Escape opens the in-game menu instead of going back. */
 void set_in_game(bool in_game);
 void shutdown();
+
+/* The touchscreen (Android). The first finger, in the launcher's 1920 x 1080
+ * design space (the picture's 16:9 area; outside it reads past the edges). */
+struct Touch
+{
+    bool down = false;       /* a finger is on the screen */
+    float x = 0, y = 0;      /* where it is */
+    float x0 = 0, y0 = 0;    /* where it went down */
+    bool moved = false;      /* it went more than a little way: a drag, not a tap */
+    double held_s = 0;       /* how long it's been down */
+    int fingers = 0;         /* how many are down */
+};
+Touch touch();
+/* A tap since the last call (down and up again, without dragging): where. */
+bool take_tap(float &x, float &y);
+/* Every finger, for the in-game controls: design-space points. */
+std::vector<std::pair<float, float>> fingers();
+/* The screen went away (the app went to the background): the next swapchain
+ * needs a new surface. */
+bool take_surface_lost();
+/* The controller used last: 0 PlayStation, 1 Xbox-style (most Android
+ * controllers, and the touchscreen), 2 Nintendo. */
+int pad_style();
+/* The launcher's 16:9 area in the window, in pixels: x, y, width, height. */
+void design_area(float &x, float &y, float &w, float &h);
 /* For the folder browser: the computer's drives ("C:/") and the player's own
  * folders (Downloads, Documents, Desktop), as label and path. */
 std::vector<std::string> drives();

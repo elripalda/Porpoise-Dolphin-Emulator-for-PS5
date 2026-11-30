@@ -21,6 +21,12 @@
 namespace porpoise::ui::look
 {
 constexpr const char *kVersion = "5.0";
+/* Which Porpoise this is, as the About page and reports say it. */
+#ifdef PORPOISE_ANDROID
+constexpr const char *kPlatformTitle = "Porpoise for Android";
+#else
+constexpr const char *kPlatformTitle = "Porpoise for PS5";
+#endif
 constexpr int kBuild = 1; /* a release named "... (build N)" with a higher N is newer */
 constexpr int kVersionMajor = 5, kVersionMinor = 0, kVersionPatch = 0;
 /* 0 for a final release; its betas (1, 2...) come before it, and its alphas

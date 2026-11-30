@@ -1483,6 +1483,28 @@ private:
      * moved onto mp_moved_to_; steps swept (one given a frame); Start held. */
     int mp_click_ = -1, mp_moved_to_ = -1, mp_steps_ = 0;
     bool mp_hold_ = false;
+    bool mp_touch_ = false, mp_touch_down_ = false; /* Android: the finger is the pointer */
+    /* Android: places a tap does something (touch_frame, in ui_app.cpp). */
+    struct ThHit
+    {
+        float x, y, w, h;
+        int kind, index;
+    };
+    enum : int
+    {
+        kThRail = 1,  /* Settings: a section (index: its place on the rail) */
+        kThRow = 2,   /* Settings: a row (index: into rows_) */
+        kThPress = 3, /* a button drawn on screen (index: its Btn bits) */
+        kThPick = 4,  /* a choice on a screen (index: which; the screen takes it with take_th_pick) */
+    };
+    std::vector<ThHit> th_hits_, th_next_;
+    bool th_dragging_ = false, th_gap_ = false;
+    float th_x_ = 0, th_y_ = 0;
+    void th_hit(float x, float y, float w, float h, int kind, int index);
+    void touch_frame();
+    int th_pick_ = -1;
+    static constexpr int kThDialogNo = 9000, kThDialogYes = 9001;
+    int take_th_pick() { return std::exchange(th_pick_, -1); }
     void mp_hit(float x, float y, float w, float h, int id);
     void mp_frame(std::uint32_t &held, bool active, bool vertical, float step_px);
     int mp_take_step();

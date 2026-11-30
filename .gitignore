@@ -13,3 +13,7 @@ dist/
 __pycache__/
 *.pyc
 dist/windows/
+
+# Signing keys
+*.jks
+*.keystore

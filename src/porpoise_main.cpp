@@ -53,6 +53,11 @@
 #ifdef PORPOISE_DESKTOP
 #include "porpoise_platform.hpp"
 #endif
+#ifdef PORPOISE_ANDROID
+/* Android: SDL's activity starts Porpoise at SDL_main (main is renamed). */
+#include <SDL3/SDL_main.h>
+#include "porpoise_touchctl.hpp"
+#endif
 #include "porpoise_speaker.hpp"
 #include "porpoise_banner.hpp"
 #include "porpoise_covers.hpp"
@@ -527,8 +532,17 @@ bool start_gfx()
 
 void begin_ui_frame(float dim)
 {
+#ifdef PORPOISE_ANDROID
+    /* A phone's screen is wider than 16:9: the launcher keeps its shape in
+     * the middle of it (porpoise::platform::design_area). */
+    float ax = 0, ay = 0, aw = 0, ah = 0;
+    porpoise::platform::design_area(ax, ay, aw, ah);
+    g_gfx.set_origin(ax, ay);
+    g_gfx.begin(porpoise::vk::current_slot(), aw, ah, float(g_time), dim, g_settings.reduced_motion);
+#else
     g_gfx.begin(porpoise::vk::current_slot(), float(porpoise::vk::screen_width()),
                 float(porpoise::vk::screen_height()), float(g_time), dim, g_settings.reduced_motion);
+#endif
 }
 
 /* GameTDB's descriptions in the menus' language: Spanish, French, Portuguese
@@ -589,6 +603,18 @@ porpoise::ui::LibraryPaths library_paths()
             paths.roots.push_back("/mnt/usb" + std::to_string(i));
         paths.roots.push_back("/mnt/ext0");
         paths.roots.push_back("/mnt/ext1");
+    }
+#endif
+#ifdef PORPOISE_ANDROID
+    if (g_settings.auto_search)
+    {
+        /* The phone's usual places for games, and the same on each SD card
+         * and USB drive (with all files access; without it these are just
+         * not readable, and the Porpoise folder above still is). */
+        for (const std::string &v : porpoise::platform::drives())
+            for (const char *dir : {"/Download", "/Downloads", "/Games", "/games", "/ROMs", "/roms", "/GameCube",
+                                    "/Wii", "/Dolphin", "/Porpoise/games"})
+                paths.roots.push_back(v + dir);
     }
 #endif
     paths.deep = g_settings.folders;
@@ -2594,6 +2620,10 @@ void launch_frame(bool core_frame, double fps, void *)
     }
     if (g_play.motion_readout && g_play.developer && !g_menu_open)
         draw_motion_readout();
+#ifdef PORPOISE_ANDROID
+    if (!g_menu_open)
+        porpoise::touchctl::draw(g_gfx); /* the on-screen controls */
+#endif
     if (!g_menu_open)
     {
         draw_wii_hint();
@@ -3860,6 +3890,11 @@ int main(int argc, char **argv)
                                      g_settings.ps3_eye ? "on" : "off");
             porpoise::debuglog::game("state: %s", start_state.empty() ? "(start fresh)" : start_state.c_str());
         }
+#ifdef PORPOISE_ANDROID
+        /* The on-screen controls say what this game's controller has: a
+         * Wii Remote and Nunchuk's buttons in a Wii game, else a GameCube pad's. */
+        porpoise::touchctl::set_wii(playback.wii.active && playback.wii.controller == porpoise::pad::WiiRemoteNunchuk);
+#endif
         const porpoise::core::Exit exit = porpoise::core::run_game(launch->path.c_str(), core_paths, hooks, playback);
         if (g_play.dynamic_res && exit != porpoise::core::Exit::Failed)
             remember_dynres(launch->id, porpoise::core::dynamic_resolution_level(), g_play.resolution);

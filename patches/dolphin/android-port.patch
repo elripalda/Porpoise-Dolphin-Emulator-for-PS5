@@ -1,0 +1,42 @@
+diff --git a/Source/Core/Core/HLE/HLE_PorpoiseNative.cpp b/Source/Core/Core/HLE/HLE_PorpoiseNative.cpp
+index 5152166..aedf2a9 100644
+--- a/Source/Core/Core/HLE/HLE_PorpoiseNative.cpp
++++ b/Source/Core/Core/HLE/HLE_PorpoiseNative.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "Core/HLE/HLE_PorpoiseNative.h"
+ 
++#if defined(_M_X86_64) || defined(__x86_64__)
+ #include <algorithm>
+ #include <atomic>
+ #include <bit>
+@@ -868,3 +869,29 @@ void Reset()
+     logged = false;
+ }
+ }  // namespace HLE_PorpoiseNative
++
++#else  // ARM64 (Android): the game's own code runs; the native routines are x86 (Jit64) only.
++
++namespace HLE_PorpoiseNative
++{
++void Apply(Core::System&, const Core::CPUThreadGuard&, const DiscIO::VolumeDisc&)
++{
++}
++void Repatch(Core::System&)
++{
++}
++void Reset()
++{
++}
++void SkinAccumulate(const Core::CPUThreadGuard&)
++{
++}
++void SkinMorphAccumulate(const Core::CPUThreadGuard&)
++{
++}
++void OffsetShells(const Core::CPUThreadGuard&)
++{
++}
++}  // namespace HLE_PorpoiseNative
++
++#endif

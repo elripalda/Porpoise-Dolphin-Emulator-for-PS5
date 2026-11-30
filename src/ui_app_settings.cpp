@@ -3527,6 +3527,10 @@ void App::draw_settings()
             if (a <= 0.01f)
                 continue;
             const bool here = r.section == current;
+#ifdef PORPOISE_ANDROID
+            if (a > 0.5f)
+                th_hit(rx + 14, y, rw - 28, item_h, kThRail, k - 1);
+#endif
             const Font f = here ? Font::Bold : Font::SemiBold;
             const float size = ts(29);
             g.text_mid(f, size, rx + 46, y + item_h * 0.5f, with_alpha(here ? kWhite : kSoft, a), Align::Left,
@@ -3557,7 +3561,7 @@ void App::draw_settings()
     }
     std::string subtitle = tr("Changes apply the next time a game starts");
     if (current == "About")
-        subtitle = tr("Porpoise for PS5") + " \xE2\x80\xA2 " + tr("created by @elripalda") + " \xE2\x80\xA2 ripalda.dev";
+        subtitle = tr(kPlatformTitle) + " \xE2\x80\xA2 " + tr("created by @elripalda") + " \xE2\x80\xA2 ripalda.dev";
     else if (current == "Games")
         subtitle = tr("Your games, their covers, and where Porpoise keeps things");
     else if (current == "Graphics" && !game)
@@ -3649,6 +3653,9 @@ void App::draw_settings()
                 y += row_h;
                 continue;
             }
+#ifdef PORPOISE_ANDROID
+            th_hit(row_x, y, row_w, row_h, kThRow, i);
+#endif
             if (waiting)
                 g.panel(row_x + 8, cy - 7, 14, 14, kPending, 1, 7); /* changed, not applied yet */
             if (on)

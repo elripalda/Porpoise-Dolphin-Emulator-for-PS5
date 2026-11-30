@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="porpoise_night">#05080F</color>
+    <color name="porpoise_blue">#45D5FF</color>
+    <style name="PorpoiseTheme" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/porpoise_night</item>
+        <item name="android:statusBarColor">@color/porpoise_night</item>
+        <item name="android:navigationBarColor">@color/porpoise_night</item>
+        <item name="android:colorAccent">@color/porpoise_blue</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+    <style name="PorpoiseDialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:colorAccent">@color/porpoise_blue</item>
+    </style>
+</resources>

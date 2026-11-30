@@ -9,6 +9,14 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
+#ifdef _WIN32
+#define porpoise_fseek64 _fseeki64
+#define porpoise_ftell64 _ftelli64
+#else
+#define porpoise_fseek64 fseeko
+#define porpoise_ftell64 ftello
+#endif
+
 namespace porpoise::netfs
 {
 const char *const kRoot = "/net";
@@ -94,8 +102,8 @@ bool Reader::open(const std::string &path)
     impl_->f = std::fopen(path.c_str(), "rb");
     if (!impl_->f)
         return false;
-    if (_fseeki64(impl_->f, 0, SEEK_END) == 0)
-        impl_->size = std::uint64_t(_ftelli64(impl_->f));
+    if (porpoise_fseek64(impl_->f, 0, SEEK_END) == 0)
+        impl_->size = std::uint64_t(porpoise_ftell64(impl_->f));
     return true;
 }
 void Reader::close()
@@ -115,7 +123,7 @@ std::uint64_t Reader::size() const
 }
 std::int64_t Reader::read_some(std::uint64_t offset, void *out, std::uint64_t n)
 {
-    if (!impl_->f || _fseeki64(impl_->f, std::int64_t(offset), SEEK_SET) != 0)
+    if (!impl_->f || porpoise_fseek64(impl_->f, std::int64_t(offset), SEEK_SET) != 0)
         return -1;
     const std::size_t got = std::fread(out, 1, std::size_t(n), impl_->f);
     return got == 0 && std::ferror(impl_->f) ? -1 : std::int64_t(got);
@@ -147,6 +155,20 @@ std::vector<Found> discover()
 const retro_vfs_interface *vfs_interface()
 {
     return nullptr;
+}
+bool stat(const std::string &path, bool *is_dir, std::uint64_t *size, std::int64_t *mtime)
+{
+    /* No shares here: the file system's own. */
+    struct ::stat st{};
+    if (::stat(path.c_str(), &st) != 0)
+        return false;
+    if (is_dir)
+        *is_dir = (st.st_mode & S_IFMT) == S_IFDIR;
+    if (size)
+        *size = std::uint64_t(st.st_size);
+    if (mtime)
+        *mtime = std::int64_t(st.st_mtime);
+    return true;
 }
 void shutdown() {}
 } // namespace porpoise::netfs

@@ -11,6 +11,9 @@
 #include <atomic>
 #include <cstdio>
 #include <unistd.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 namespace ps5::debug
 {
@@ -28,6 +31,9 @@ std::atomic<int> g_lines{0};
 
 void write(const char *line) noexcept
 {
+#ifdef __ANDROID__
+    __android_log_write(ANDROID_LOG_INFO, "Porpoise", line); /* adb logcat -s Porpoise */
+#endif
     std::FILE *file = std::fopen(trace_path, "a");
     if (file == nullptr)
         return;

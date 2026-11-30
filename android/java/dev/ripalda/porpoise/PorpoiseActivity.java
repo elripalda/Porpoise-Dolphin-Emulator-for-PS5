@@ -1,0 +1,237 @@
+/* Porpoise for Android: the activity. SDL runs Porpoise's own launcher
+ * (libmain.so) in it; this adds what only Android has: the storage question,
+ * the display's fastest refresh rate, staying awake and immersive full screen,
+ * the performance hints and the phone's vibration.
+ * Copyright (C) 2026 Ruben (Project Porpoise)
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+package dev.ripalda.porpoise;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.PerformanceHintManager;
+import android.os.Process;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
+import android.view.Display;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+
+import org.libsdl.app.SDLActivity;
+
+public class PorpoiseActivity extends SDLActivity {
+    private static PorpoiseActivity sInstance;
+    /* The storage question has an answer (asked and answered, or not needed). */
+    private static volatile boolean sStorageAnswered = false;
+    private boolean mAskedThisTime = false;
+
+    @Override
+    protected String[] getLibraries() {
+        return new String[] { "SDL3", "main" };
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        sInstance = this;
+        super.onCreate(savedInstanceState);
+        Window w = getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28)
+            w.getAttributes().layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        pickFastestRefresh();
+        hideSystemBars();
+        askForStorage();
+        if (Build.VERSION.SDK_INT >= 31)
+            setSustainedPerformanceIfOffered();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hideSystemBars();
+        if (mAskedThisTime)
+            sStorageAnswered = true; /* back from the settings page, granted or not */
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus)
+            hideSystemBars();
+    }
+
+    private void hideSystemBars() {
+        Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
+    /* The display's fastest refresh rate at its current size (90, 120, 144 Hz):
+     * frame generation can then fill it. */
+    private void pickFastestRefresh() {
+        Display d = getWindowManager().getDefaultDisplay();
+        if (d == null)
+            return;
+        Display.Mode now = d.getMode();
+        Display.Mode best = now;
+        for (Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                && m.getRefreshRate() > best.getRefreshRate())
+                best = m;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
+    }
+
+    private void setSustainedPerformanceIfOffered() {
+        try {
+            getWindow().setSustainedPerformanceMode(true);
+        } catch (Throwable t) {
+            /* not offered on this phone */
+        }
+    }
+
+    /* All files access: Porpoise keeps its things in a Porpoise folder on the
+     * phone's storage (games, saves, screenshots, texture packs) where the
+     * player can reach them, and reads games from any folder or SD card. */
+    private void askForStorage() {
+        if (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()) {
+            sStorageAnswered = true;
+            return;
+        }
+        final SharedPreferences prefs = getSharedPreferences("porpoise", Context.MODE_PRIVATE);
+        if (prefs.getBoolean("storage_asked", false)) {
+            sStorageAnswered = true;
+            return;
+        }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Allow Access To Your Files")
+            .setMessage("Porpoise keeps your games, saves and screenshots in a Porpoise folder on your phone, "
+                + "and can play games from any folder or SD card. Android asks you to allow this once.\n\n"
+                + "Without it, Porpoise still works, but keeps everything in its own app folder.")
+            .setCancelable(false)
+            .setPositiveButton("Allow", (dlg, which) -> {
+                prefs.edit().putBoolean("storage_asked", true).apply();
+                mAskedThisTime = true;
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                             Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    } catch (Exception e2) {
+                        sStorageAnswered = true;
+                    }
+                }
+            })
+            .setNegativeButton("Not Now", (dlg, which) -> {
+                prefs.edit().putBoolean("storage_asked", true).apply();
+                sStorageAnswered = true;
+            })
+            .show();
+    }
+
+    /* ---- Called from Porpoise (android/porpoise_android.cpp) ---- */
+
+    public static boolean storageAnswered() {
+        return sStorageAnswered;
+    }
+
+    public static boolean hasAllFilesAccess() {
+        return Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager();
+    }
+
+    public static String sharedStorage() {
+        return Environment.getExternalStorageDirectory().getAbsolutePath();
+    }
+
+    public static String versionName() {
+        try {
+            return sInstance.getPackageManager().getPackageInfo(sInstance.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    public static long apkStamp() {
+        try {
+            return sInstance.getPackageManager().getPackageInfo(sInstance.getPackageName(), 0).lastUpdateTime;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public static String deviceName() {
+        return Build.MANUFACTURER + " " + Build.MODEL + " (Android " + Build.VERSION.RELEASE + ", " + (Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : Build.HARDWARE) + ")";
+    }
+
+    /* A short tick of the phone's own vibration, for touches in the menus. */
+    public static void vibrate(int ms, int strength) {
+        if (sInstance == null)
+            return;
+        Vibrator v = (Vibrator) sInstance.getSystemService(Context.VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator())
+            return;
+        int amp = Math.max(1, Math.min(255, strength));
+        v.vibrate(VibrationEffect.createOneShot(Math.max(1, ms), v.hasAmplitudeControl() ? amp : VibrationEffect.DEFAULT_AMPLITUDE));
+    }
+
+    /* The CPU threads that run the emulator, kept on fast cores (Android 12+). */
+    private static PerformanceHintManager.Session sHint;
+    public static void performanceHint(int[] tids, long targetNs) {
+        if (Build.VERSION.SDK_INT < 31 || sInstance == null)
+            return;
+        try {
+            PerformanceHintManager m = (PerformanceHintManager) sInstance.getSystemService(Context.PERFORMANCE_HINT_SERVICE);
+            if (m == null)
+                return;
+            if (sHint != null)
+                sHint.close();
+            sHint = m.createHintSession(tids, targetNs);
+        } catch (Throwable t) {
+            sHint = null;
+        }
+    }
+
+    public static void reportFrameTime(long ns) {
+        if (sHint != null && Build.VERSION.SDK_INT >= 31) {
+            try {
+                sHint.reportActualWorkDuration(ns);
+            } catch (Throwable t) {
+            }
+        }
+    }
+
+    /* Open a web page (Report This Game, the compatibility list). */
+    public static void openUrl(String url) {
+        if (sInstance == null)
+            return;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            sInstance.startActivity(i);
+        } catch (Exception e) {
+        }
+    }
+}

@@ -365,7 +365,7 @@ bool Gfx::create_pipeline()
     if (vkCreateDescriptorSetLayout_(device_, &dsl, nullptr, &set_layout_) != VK_SUCCESS)
         return false;
 
-    VkPushConstantRange range{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 64};
+    VkPushConstantRange range{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 80};
     VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     pl.setLayoutCount = 1;
     pl.pSetLayouts = &set_layout_;
@@ -2123,10 +2123,33 @@ void Gfx::glyph(Glyph g, float cx, float cy, float size, Color c, float rotation
 {
     /* A Wii Remote works the menus: its button for the DualSense's, as a ring
      * with its name (ui_app.cpp wii_menu_bits has the same pairs). */
-    if (wii_buttons_ || gc_buttons_)
+    if (wii_buttons_ || gc_buttons_ || pad_style_ != 0)
     {
         const char *label = nullptr;
-        if (gc_buttons_)
+        if (!wii_buttons_ && !gc_buttons_)
+        {
+            /* An Xbox-style or Nintendo controller: its own names, where
+             * each button is (positions are what count: Cross is the bottom one). */
+            const bool n = pad_style_ == 2;
+            switch (g)
+            {
+            case Glyph::Cross: label = n ? "B" : "A"; break;
+            case Glyph::Circle: label = n ? "A" : "B"; break;
+            case Glyph::Square: label = n ? "Y" : "X"; break;
+            case Glyph::Triangle: label = n ? "X" : "Y"; break;
+            case Glyph::Options: label = n ? "+" : "MENU"; break;
+            case Glyph::TouchPad:
+            case Glyph::Create: label = n ? "-" : "VIEW"; break;
+            case Glyph::L1: label = n ? "L" : "LB"; break;
+            case Glyph::R1: label = n ? "R" : "RB"; break;
+            case Glyph::L2: label = n ? "ZL" : "LT"; break;
+            case Glyph::R2: label = n ? "ZR" : "RT"; break;
+            case Glyph::L3: label = "LS"; break;
+            case Glyph::R3: label = "RS"; break;
+            default: break;
+            }
+        }
+        else if (gc_buttons_)
             switch (g)
             {
             case Glyph::Cross: label = "A"; break;
@@ -2153,7 +2176,7 @@ void Gfx::glyph(Glyph g, float cx, float cy, float size, Color c, float rotation
             case Glyph::R2: label = "B+2"; break;
             default: break;
             }
-        if (!label && !gc_buttons_)
+        if (!label && wii_buttons_)
         switch (g)
         {
         case Glyph::Cross: label = "A"; break;
@@ -2566,15 +2589,15 @@ void Gfx::record(VkCommandBuffer cmd, int slot)
      * another present of the same frame reads stay as they are. */
     const unsigned at = slot >= 0 && unsigned(slot) < std::max<unsigned>(init_.slots, 1) ? unsigned(slot) : slot_;
     std::memcpy(vmaps_[at], vertices_.data(), vertices_.size() * sizeof(Vertex));
-    VkViewport viewport{0, 0, target_w_, target_h_, 0, 1};
-    VkRect2D scissor{{0, 0}, {std::uint32_t(target_w_), std::uint32_t(target_h_)}};
+    VkViewport viewport{origin_x_, origin_y_, target_w_, target_h_, 0, 1};
+    VkRect2D scissor{{std::int32_t(origin_x_), std::int32_t(origin_y_)}, {std::uint32_t(target_w_), std::uint32_t(target_h_)}};
     vkCmdSetViewport_(cmd, 0, 1, &viewport);
     vkCmdSetScissor_(cmd, 0, 1, &scissor);
     vkCmdBindPipeline_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
     const VkDeviceSize offset = 0;
     vkCmdBindVertexBuffers_(cmd, 0, 1, &vbufs_[at], &offset);
     const Look &L = look_;
-    const float push_data[16] = {target_w_,
+    const float push_data[20] = {target_w_,
                                  target_h_,
                                  time_,
                                  dim_,
@@ -2590,7 +2613,11 @@ void Gfx::record(VkCommandBuffer cmd, int slot)
                                  L.light1.g,
                                  L.light1.b,
                                  /* (flat 1; else calm 0..1 as 0..0.5) */
-                                 L.flat ? 1.0f : std::clamp(L.calm, 0.0f, 1.0f) * 0.5f};
+                                 L.flat ? 1.0f : std::clamp(L.calm, 0.0f, 1.0f) * 0.5f,
+                                 origin_x_,
+                                 origin_y_,
+                                 0.0f,
+                                 0.0f};
     vkCmdPushConstants_(cmd, layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push_data, push_data);
     for (const Batch &b : batches_)
     {

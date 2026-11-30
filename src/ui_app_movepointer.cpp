@@ -14,6 +14,9 @@
 #include "ui_app.hpp"
 #include "ui_gfx.hpp"
 #include "porpoise_pad.hpp"
+#ifdef PORPOISE_ANDROID
+#include "porpoise_platform.hpp"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -50,6 +53,30 @@ void App::mp_frame(std::uint32_t &held, bool active, bool vertical, float step_p
     }
     const porpoise::pad::Motion &m = st.motion;
     mp_live_ = active && st.move && m.valid && m.centred;
+#ifdef PORPOISE_ANDROID
+    /* The touchscreen is the pointer: where the finger is, it points; down
+     * is T pulled, up lets go (a tap presses what it was on; a drag sweeps
+     * along, a step for every so far). Live the frame after it lifts too, so
+     * the let-go is seen. */
+    {
+        const porpoise::platform::Touch touch = porpoise::platform::touch();
+        const bool was_down = mp_touch_down_;
+        mp_touch_down_ = touch.down;
+        mp_touch_ = active && (touch.down || was_down);
+        if (mp_touch_)
+        {
+            mp_live_ = true;
+            if (touch.down)
+            {
+                mp_x_ = touch.x;
+                mp_y_ = touch.y;
+            }
+            held &= ~std::uint32_t(BtnR2);
+            if (touch.down)
+                held |= BtnR2; /* (T, read below) */
+        }
+    }
+#endif
 #ifdef PORPOISE_HOST_PREVIEW
     if (preview_mp_x_ >= 0)
         mp_live_ = active;
@@ -62,8 +89,13 @@ void App::mp_frame(std::uint32_t &held, bool active, bool vertical, float step_p
         mp_hits_.clear();
         return;
     }
-    mp_x_ = 960 + std::clamp(m.aim_x, -1.02f, 1.02f) * 960;
-    mp_y_ = 540 + std::clamp(m.aim_y, -1.02f, 1.02f) * 540;
+#ifdef PORPOISE_ANDROID
+    if (!mp_touch_)
+#endif
+    {
+        mp_x_ = 960 + std::clamp(m.aim_x, -1.02f, 1.02f) * 960;
+        mp_y_ = 540 + std::clamp(m.aim_y, -1.02f, 1.02f) * 540;
+    }
 #ifdef PORPOISE_HOST_PREVIEW
     if (preview_mp_x_ >= 0)
     {
@@ -138,6 +170,10 @@ void App::draw_move_pointer()
 {
     if (!mp_live_)
         return;
+#ifdef PORPOISE_ANDROID
+    if (mp_touch_)
+        return; /* a finger needs no pointer drawn under it */
+#endif
     Gfx &g = *g_;
     g.set_layer();
     const bool toned = g.toned();

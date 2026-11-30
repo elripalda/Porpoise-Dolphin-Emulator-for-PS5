@@ -12,6 +12,9 @@
 #include "porpoise_ns2gc.hpp"
 #include "porpoise_usbhid.hpp"
 #include "ui_app.hpp"
+#ifdef PORPOISE_ANDROID
+#include "porpoise_platform.hpp"
+#endif
 
 #include <pthread.h>
 
@@ -549,6 +552,9 @@ App::Action App::update(const Input &in, double dt)
     if (in.stick_x > 0.55f) held_ |= BtnRight;
     if (in.stick_y < -0.55f) held_ |= BtnUp;
     if (in.stick_y > 0.55f) held_ |= BtnDown;
+#ifdef PORPOISE_ANDROID
+    touch_frame();
+#endif
 
     /* L1 alone changes tab as it's let go; L1 + Square is the account panel. */
     if (pressed(BtnL1))
@@ -569,7 +575,11 @@ App::Action App::update(const Input &in, double dt)
         const bool place = glass() && tab_ == Tab::Library &&
                            (screen_ == Screen::Main || screen_ == Screen::Details) && !gl_menu_ && !isl_open_ &&
                            !dialog_.open && lib_ && lib_->shown() > 0;
+#ifdef PORPOISE_ANDROID
+        mp_frame(held_, place, false, 150.0f); /* (the touchscreen points without being turned on) */
+#else
         mp_frame(held_, place && mp_on_, false, 150.0f);
+#endif
         if (mp_hold_ && place)
         {
             mp_on_ = !mp_on_;
@@ -1283,6 +1293,17 @@ void App::close_dialog()
 
 App::Action App::update_dialog(bool left, bool right)
 {
+#ifdef PORPOISE_ANDROID
+    {
+        /* A tap on a button: that button. */
+        const int tapped = take_th_pick();
+        if (tapped == kThDialogNo || tapped == kThDialogYes)
+        {
+            dialog_.choice = tapped == kThDialogYes ? 1 : 0;
+            held_ |= BtnCross;
+        }
+    }
+#endif
     if (!dialog_.yes.empty())
     {
         if (left && dialog_.choice != 0)
@@ -1677,6 +1698,11 @@ void App::draw_dialog()
         g.text_mid(Font::Bold, ts(28), bx + bw * 0.5f, by + bh * 0.5f, on ? kWhite : kSoft, Align::Center,
                    title_case(label));
     };
+#ifdef PORPOISE_ANDROID
+    th_hit(x + w - 56 - 220, by, 220, bh, kThPick, kThDialogYes);
+    if (!dialog_.yes.empty())
+        th_hit(x + w - 56 - 220 - 24 - 220, by, 220, bh, kThPick, kThDialogNo);
+#endif
     if (dialog_.yes.empty())
         button(x + w - 56 - 220, 220, tr("OK"), true, false);
     else
@@ -3691,3 +3717,117 @@ void App::draw_launch(double time)
     g.set_layer();
 }
 } // namespace porpoise::ui
+
+#ifdef PORPOISE_ANDROID
+namespace porpoise::ui
+{
+/* ---- The touchscreen in the menus (Android) ------------------------------------------------
+ *
+ * Screens with their own touch places (th_hit: Settings' sections and rows)
+ * take a tap there: a tap on what's chosen presses it (Cross), on anything
+ * else chooses it. Everywhere, a finger dragged up or down goes along a list
+ * as the D-pad would, and left or right across tabs and rows; Android's back
+ * gesture is Circle (porpoise_platform.cpp). The Porpoise look's library, a
+ * game's page and the in-game menu use the pointer (mp_frame). */
+void App::th_hit(float x, float y, float w, float h, int kind, int index)
+{
+    if (w > 0 && h > 0)
+        th_next_.push_back({x, y, w, h, kind, index});
+}
+
+void App::touch_frame()
+{
+    th_hits_.swap(th_next_);
+    th_next_.clear();
+    th_pick_ = -1; /* (one frame only) */
+    g_->set_pad_style(porpoise::platform::pad_style());
+    const porpoise::platform::Touch t = porpoise::platform::touch();
+    /* A drag: a step each so far, one frame on and one off so each counts. */
+    if (t.down && t.moved && !mp_live_)
+    {
+        if (!th_dragging_)
+        {
+            th_dragging_ = true;
+            th_x_ = t.x0;
+            th_y_ = t.y0;
+            th_gap_ = false;
+        }
+        if (th_gap_)
+            th_gap_ = false;
+        else
+        {
+            const float dx = t.x - th_x_, dy = t.y - th_y_;
+            constexpr float kStepY = 84, kStepX = 150;
+            if (std::fabs(dy) >= kStepY && std::fabs(dy) >= std::fabs(dx))
+            {
+                held_ |= dy < 0 ? BtnDown : BtnUp; /* the finger pulls the list along */
+                th_y_ += dy < 0 ? -kStepY : kStepY;
+                th_gap_ = true;
+            }
+            else if (std::fabs(dx) >= kStepX)
+            {
+                held_ |= dx < 0 ? BtnRight : BtnLeft;
+                th_x_ += dx < 0 ? -kStepX : kStepX;
+                th_gap_ = true;
+            }
+        }
+    }
+    else if (!t.down)
+        th_dragging_ = false;
+
+    if (th_hits_.empty())
+        return;
+    float tx, ty;
+    if (!porpoise::platform::take_tap(tx, ty))
+        return;
+    const ThHit *hit = nullptr;
+    for (const ThHit &h : th_hits_) /* (the last drawn is on top) */
+        if (tx >= h.x && tx < h.x + h.w && ty >= h.y && ty < h.y + h.h)
+            hit = &h;
+    if (!hit)
+        return;
+    if (dialog_.open && !(hit->kind == kThPick && (hit->index == kThDialogNo || hit->index == kThDialogYes)))
+        return; /* a dialog is up: only its buttons */
+    switch (hit->kind)
+    {
+    case kThRail:
+    {
+        /* A section: its first row. */
+        int k = 0;
+        for (int i = 0; i < int(rows_.size()); ++i)
+            if (rows_[std::size_t(i)].header && k++ == hit->index)
+            {
+                const int first = first_row_of(rows_[std::size_t(i)].section);
+                if (first >= 0)
+                {
+                    settings_row_ = first;
+                    on_rail_ = false;
+                    settle_settings_row();
+                    sfx(Sound::MovingTab);
+                }
+                break;
+            }
+        break;
+    }
+    case kThRow:
+        if (!on_rail_ && settings_row_ == hit->index)
+            held_ |= BtnCross; /* what's chosen: pressed */
+        else if (hit->index >= 0 && hit->index < int(rows_.size()))
+        {
+            settings_row_ = hit->index;
+            on_rail_ = false;
+            sfx(Sound::MenuScroll);
+        }
+        break;
+    case kThPress:
+        held_ |= std::uint32_t(hit->index); /* a button drawn on screen: its button */
+        break;
+    case kThPick:
+        th_pick_ = hit->index;
+        break;
+    default:
+        break;
+    }
+}
+} // namespace porpoise::ui
+#endif

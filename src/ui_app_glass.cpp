@@ -15,6 +15,9 @@
 #include "porpoise_pad.hpp"
 #include "porpoise_states.hpp"
 #include "ui_app.hpp"
+#ifdef PORPOISE_ANDROID
+#include "porpoise_platform.hpp"
+#endif
 #include "ui_app_common.hpp"
 #include "ui_i18n.hpp"
 
@@ -330,16 +333,25 @@ void App::island_tick(double dt)
             /* The Porpoise look: sideways from the pad's right part, the menu
              * comes in with the finger; sideways to the right, it goes. (Not
              * with the island open: sideways there picks its shortcuts.) */
+#ifdef PORPOISE_ANDROID
+            /* On a touchscreen the finger also scrolls the library: the menu
+             * comes in only from the screen's right edge, the island only down
+             * from its top. */
+            constexpr int kMenuFromX = 1720, kIslandFromY = 200;
+#else
+            constexpr int kMenuFromX = 1150, kIslandFromY = 2000;
+#endif
             if (std::abs(dx) > 36 && std::abs(dx) > std::abs(dy) * 1.5f)
             {
                 isl_swiped_ = true;
-                if (!isl_open_ && dx < 0 && isl_x0_ > 1150 && !gl_menu_)
+                if (!isl_open_ && dx < 0 && isl_x0_ > kMenuFromX && !gl_menu_)
                     gl_drag_start_ = +1;
                 else if (!isl_open_ && dx > 0 && gl_menu_)
                     gl_drag_start_ = -1;
                 gl_swipe_at_ = time_;
             }
-            else if (std::abs(dy) > 30 && std::abs(dy) > std::abs(dx) * 1.5f && !gl_menu_)
+            else if (std::abs(dy) > 30 && std::abs(dy) > std::abs(dx) * 1.5f && !gl_menu_ &&
+                     (isl_open_ || isl_y0_ < kIslandFromY))
             {
                 /* Up and down: the island follows the finger from here. */
                 isl_swiped_ = true;
@@ -381,7 +393,19 @@ void App::island_tick(double dt)
                 isl_pick_ = pick;
             }
         }
-        if (pressed(BtnTouch) && isl_pick_ >= 0)
+        bool tapped = false;
+#ifdef PORPOISE_ANDROID
+        /* A tap on one of the shortcuts opens it. */
+        {
+            float tx, ty;
+            if (porpoise::platform::take_tap(tx, ty) && ty < 420)
+            {
+                isl_pick_ = std::clamp(int(tx) * 4 / 1920, 0, 3);
+                tapped = true;
+            }
+        }
+#endif
+        if ((pressed(BtnTouch) || tapped) && isl_pick_ >= 0)
         {
             prev_ |= BtnTouch; /* (taken: not the Revolution look's pointer too) */
             porpoise::pad::menu_tick(70, 34);

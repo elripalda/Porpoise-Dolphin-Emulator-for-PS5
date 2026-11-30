@@ -218,6 +218,13 @@ public:
     /* A frame: begin, draw, then record() into the render pass that is open
      * on cmd. Target size is the framebuffer in pixels. */
     void begin(unsigned slot, float target_w, float target_h, float time, float dim, bool reduced_motion);
+    /* The design area's place in the frame, for frames wider (or taller) than
+     * 16:9: begin() is given its size, this its corner. */
+    void set_origin(float x, float y)
+    {
+        origin_x_ = x;
+        origin_y_ = y;
+    }
     /* Into the present's own slot when given (3.1: frame generation can
      * present twice for one frame of the menus, each its own buffer). */
     void record(VkCommandBuffer cmd, int slot = -1);
@@ -287,6 +294,10 @@ public:
     void set_solid_icons(bool on) { solid_icons_ = on; }
     /* The prompts as a Wii Remote's buttons (A, B, 1, +, -, and the Nunchuk's
      * C and Z) while one works the menus; the rest stay the DualSense's. */
+    /* Which controller's names the face buttons get: 0 the DualSense's
+     * shapes, 1 Xbox (A B X Y, LB RB LT RT), 2 Nintendo (B A Y X, L R ZL ZR). */
+    void set_pad_style(int style) { pad_style_ = style; }
+    int pad_style() const { return pad_style_; }
     void set_wii_buttons(bool on) { wii_buttons_ = on; }
     /* The Switch 2's GameCube controller works the menus: its buttons' names
      * for the DualSense's (ui_app.cpp gc_menu_bits has the same pairs). */
@@ -419,6 +430,7 @@ private:
     bool solid_icons_ = false;
     float presence_ = 1.0f;
     bool wii_buttons_ = false, wii_sideways_ = false, gc_buttons_ = false;
+    int pad_style_ = 0;
     Texture *brand_mask_ = nullptr;
     std::vector<Texture *> textures_;
     /* Freed, waiting for the GPU: the UI frame and the present (record())
@@ -462,6 +474,7 @@ private:
 
     unsigned slot_ = 0;
     float target_w_ = 1920, target_h_ = 1080;
+    float origin_x_ = 0, origin_y_ = 0; /* where the design area starts in the frame (Android: wider screens) */
     float time_ = 0, dim_ = 0;
     float text_boost_ = 0;
     float layer_dx_ = 0, layer_dy_ = 0, layer_fade_ = 1;

@@ -89,6 +89,16 @@ App::Action App::update_welcome(bool up, bool down, bool left, bool right, doubl
         welcome_glide_ = calm ? float(welcome_pick_) : smooth(welcome_glide_, float(welcome_pick_), dt, 10.0f);
     welcome_legacy_ = calm ? (legacy ? 1.0f : 0.0f) : smooth(welcome_legacy_, legacy ? 1.0f : 0.0f, dt, 12.0f);
     const int before = welcome_pick_;
+#ifdef PORPOISE_ANDROID
+    {
+        /* A tap on a card chooses it; on the chosen one, takes it. */
+        const int tapped = take_th_pick();
+        if (tapped >= 0 && tapped == welcome_pick_)
+            held_ |= BtnCross;
+        else if (tapped >= 0)
+            welcome_pick_ = tapped;
+    }
+#endif
     if (legacy)
     {
         /* Up goes back to the card it came from. */
@@ -152,13 +162,22 @@ void App::wizard_next()
     int step = wizard_step_;
     if (!in_sandbox && step == 0)
         step = wizard_step_ = 1; /* the sandbox question is only for a sandboxed start */
-#ifdef PORPOISE_DESKTOP
+#if defined(PORPOISE_ANDROID)
+    if (step == 0)
+        step = wizard_step_ = 1; /* a phone: no sandbox to ask about */
+    const int shown = step;
+    const int all = 3;
+#elif defined(PORPOISE_DESKTOP)
     if (step <= 2)
         step = wizard_step_ = 3; /* a computer: no sandbox, its own folders */
-#endif
     const int shown = in_sandbox ? step + 1 : step;
+    const int all = steps;
+#else
+    const int shown = in_sandbox ? step + 1 : step;
+    const int all = steps;
+#endif
     const std::string title = trf("Set up Porpoise \xE2\x80\xA2 {n} of {all}",
-                                  {{"n", std::to_string(shown)}, {"all", std::to_string(steps)}});
+                                  {{"n", std::to_string(shown)}, {"all", std::to_string(all)}});
     switch (step)
     {
     case 0:
@@ -171,6 +190,16 @@ void App::wizard_next()
         dialog_.choice = settings_->stay_sandboxed ? 0 : 1;
         return;
     case 1:
+#ifdef PORPOISE_ANDROID
+        open_dialog(DialogKind::Wizard, title,
+                    tr("Find your games by itself? Porpoise looks in its Porpoise folder (Porpoise/games), Download, "
+                       "Games and ROMs, on your phone and on SD cards. You can also choose your own folders in "
+                       "Settings > Games > Add a Game Folder."),
+                    tr("Find Them"));
+        dialog_.no = tr("I'll Choose Folders");
+        dialog_.choice = settings_->auto_search ? 1 : 0;
+        return;
+#endif
         open_dialog(DialogKind::Wizard, title,
                     tr("Find your games by itself? Porpoise looks in /data/porpoise/games, /data/games, /data/roms, "
                        "/data/iso and on USB drives. With a big drive full of other things, choose your own folders "
@@ -181,12 +210,26 @@ void App::wizard_next()
         return;
     case 2:
         open_dialog(DialogKind::Wizard, title,
+#ifdef PORPOISE_ANDROID
+                    tr("Download box art and game info from GameTDB.com while you're online?"),
+#else
                     tr("Download box art and game info from GameTDB.com while the console is online?"),
+#endif
                     tr("Download"));
         dialog_.no = tr("Not now");
         dialog_.choice = settings_->download_covers ? 1 : 0;
         return;
     case 3:
+#ifdef PORPOISE_ANDROID
+        open_dialog(DialogKind::Wizard, title,
+                    tr("Which buttons on a controller? Standard: the bottom button is A and the right one is B. "
+                       "GameCube: the bottom button is A and the left one is B, as on the GameCube controller. "
+                       "Change it any time in Settings > Controls."),
+                    tr("Standard"));
+        dialog_.no = tr("GameCube");
+        dialog_.choice = settings_->button_layout == porpoise::pad::LayoutGameCube ? 0 : 1;
+        return;
+#endif
         open_dialog(DialogKind::Wizard, title,
                     tr("Which buttons? PlayStation: Cross is A, Circle is B. GameCube: Circle is A, Cross is B, as "
                        "on the GameCube controller. Change it any time in Settings > Controls."),
@@ -378,13 +421,19 @@ void App::draw_welcome(double time)
     g.set_layer(0, 24.0f * (1.0f - in), in);
     /* The wordmark's dolphin (the boot lands it here on a first start). */
     draw_welcome_mark(960, 104, 132, ink_tone, in);
+#ifdef PORPOISE_ANDROID
+    g.text_mid(Font::ExtraBold, ts(58), 960, 202, kWhite, Align::Center, tr("Welcome to Porpoise"));
+#else
     g.text_mid(Font::ExtraBold, ts(58), 960, 202, kWhite, Align::Center, tr("Welcome to Porpoise 4.5"));
+#endif
     if (welcome_upgrade_)
         g.text_mid(Font::SemiBold, ts(28), 960, 260, with_alpha(kWhite, 0.82f), Align::Center,
                    tr("Porpoise 4.5 brings a new look. Pick the one you like best."));
     else
         g.text_mid(Font::SemiBold, ts(28), 960, 260, with_alpha(kWhite, 0.82f), Align::Center,
-#ifdef PORPOISE_DESKTOP
+#if defined(PORPOISE_ANDROID)
+                   tr("Porpoise plays your GameCube and Wii games on your phone or tablet, powered by Dolphin."));
+#elif defined(PORPOISE_DESKTOP)
                    tr("Porpoise plays your GameCube and Wii games on your computer, powered by Dolphin."));
 #else
                    tr("Porpoise plays your GameCube and Wii games on PS5, powered by Dolphin."));
@@ -406,6 +455,9 @@ void App::draw_welcome(double time)
         const float x = 960 + float(i - 1) * gap;
         g.set_layer(0, 60.0f * (1.0f - arrive), arrive * (on ? 1.0f : (welcome_pick_ == kLegacy ? 0.6f : 0.72f)));
         welcome_card(i, x, cy + 30.0f * (1.0f - arrive), on ? w * 1.04f : w, on ? h * 1.04f : h, lift, 1.0f, on, time);
+#ifdef PORPOISE_ANDROID
+        th_hit(x - w * 0.5f, cy - h * 0.5f, w, h, kThPick, i);
+#endif
     }
 
     /* Under them, plainly: the look Porpoise had before. */
@@ -421,6 +473,9 @@ void App::draw_welcome(double time)
                     rgba(0xBDF1FF, 0.8f * welcome_legacy_), 1.8f);
         g.text_mid(Font::SemiBold, ts(26), 960, ly, with_alpha(kWhite, 0.62f + 0.38f * welcome_legacy_), Align::Center,
                    line);
+#ifdef PORPOISE_ANDROID
+        th_hit(960 - bw * 0.5f, ly - bh * 0.5f, bw, bh, kThPick, kLegacy);
+#endif
         g.set_tone(false);
     }
     g.set_layer();
