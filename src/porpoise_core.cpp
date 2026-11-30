@@ -23,6 +23,7 @@
 #include "porpoise_states.hpp"
 #include "porpoise_dolphinbar.hpp"
 #include "porpoise_ns2gc.hpp"
+#include "porpoise_gcadapter.hpp"
 #include "porpoise_usbhid.hpp"
 
 #include <ps5platform/libc.h>
@@ -464,6 +465,13 @@ bool gamecube_controls()
     return !h.wii.active || h.wii.controller == porpoise::pad::WiiGameCube;
 }
 
+/* A player who is here: their DualSense (or Move), or a GameCube controller on
+ * the adapter's port of theirs (5.0, #41). */
+bool player_here(int player)
+{
+    return porpoise::pad::playing(player) || (gamecube_controls() && porpoise::gcadapter::pad(player).connected);
+}
+
 bool set_rumble(unsigned port, enum retro_rumble_effect effect, uint16_t strength)
 {
     if (port >= unsigned(porpoise::pad::kMaxPlayers))
@@ -486,6 +494,14 @@ bool set_rumble(unsigned port, enum retro_rumble_effect effect, uint16_t strengt
         porpoise::pad::set_rumble(player_of(port), effect == RETRO_RUMBLE_STRONG, strength);
         if (player_of(port) == 0)
             porpoise::ns2gc::set_rumble(false);
+    }
+    /* 5.0 (#41): a GameCube controller on the adapter's port for this player. */
+    if (gamecube_controls())
+    {
+        static std::atomic<std::uint16_t> motors[porpoise::pad::kMaxPlayers][2];
+        const int player = player_of(port);
+        motors[player][effect == RETRO_RUMBLE_STRONG ? 0 : 1] = strength;
+        porpoise::gcadapter::set_rumble(player, motors[player][0].load() || motors[player][1].load());
     }
     /* Two-controller play: the Remote's rumble is felt in both hands. */
     if (port == 0 && h.wii.active && h.wii.controller == porpoise::pad::WiiTwoControllers)
@@ -847,11 +863,49 @@ void merge_ns2gc(porpoise::pad::State &p)
     p.connected = true;
 }
 
+/* 5.0 (#41): the GameCube adapter's controllers, each on its own player's
+ * port beside that player's DualSense, the way merge_ns2gc puts player 1's. */
+void merge_gcadapter(porpoise::pad::State &p, int player)
+{
+    if (!gamecube_controls())
+        return;
+    const porpoise::gcadapter::Pad gc = porpoise::gcadapter::pad(player);
+    if (!gc.connected)
+        return;
+    namespace n = porpoise::ns2gc;
+    static const struct
+    {
+        std::uint32_t button;
+        unsigned retro;
+    } kMap[] = {
+        {n::GcA, RETRO_DEVICE_ID_JOYPAD_A},       {n::GcB, RETRO_DEVICE_ID_JOYPAD_B},
+        {n::GcX, RETRO_DEVICE_ID_JOYPAD_X},       {n::GcY, RETRO_DEVICE_ID_JOYPAD_Y},
+        {n::GcZ, RETRO_DEVICE_ID_JOYPAD_R},       {n::GcL, RETRO_DEVICE_ID_JOYPAD_L2},
+        {n::GcR, RETRO_DEVICE_ID_JOYPAD_R2},      {n::GcStart, RETRO_DEVICE_ID_JOYPAD_START},
+        {n::GcUp, RETRO_DEVICE_ID_JOYPAD_UP},     {n::GcDown, RETRO_DEVICE_ID_JOYPAD_DOWN},
+        {n::GcLeft, RETRO_DEVICE_ID_JOYPAD_LEFT}, {n::GcRight, RETRO_DEVICE_ID_JOYPAD_RIGHT},
+    };
+    for (const auto &m : kMap)
+        if (gc.buttons & m.button)
+            p.joypad = std::uint16_t(p.joypad | (1u << m.retro));
+    auto further = [](std::int16_t a, std::int16_t b) { return std::abs(int(b)) > std::abs(int(a)) ? b : a; };
+    p.left_x = further(p.left_x, gc.lx);
+    p.left_y = further(p.left_y, gc.ly);
+    p.right_x = further(p.right_x, gc.rx);
+    p.right_y = further(p.right_y, gc.ry);
+    p.l2 = std::max(p.l2, gc.lt);
+    p.r2 = std::max(p.r2, gc.rt);
+    p.connected = true;
+}
+
 void publish_frame_pads()
 {
     const int next = 1 - g_frame_pads_now.load(std::memory_order_relaxed);
     for (int player = 0; player < porpoise::pad::kMaxPlayers; ++player)
+    {
         g_frame_pads[next][player] = porpoise::pad::snapshot(player);
+        merge_gcadapter(g_frame_pads[next][player], player);
+    }
     merge_ns2gc(g_frame_pads[next][0]);
     g_frame_pads_now.store(next, std::memory_order_release);
 }
@@ -1764,7 +1818,7 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
     {
         const int player = player_of(unsigned(port));
         /* Real Wii Remotes (CroCop86): all four ports wait for one, whoever has a DualSense. */
-        h.plugged[port] = player == 0 || (porpoise::pad::playing(player) && !nunchuk_port(port)) || h.wii.real_remotes;
+        h.plugged[port] = player == 0 || (player_here(player) && !nunchuk_port(port)) || h.wii.real_remotes;
         if (h.plugged[port])
             h.api.set_controller_port_device(unsigned(port), port_device(port));
     }
@@ -1995,7 +2049,7 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
             for (int port = 0; port < porpoise::pad::kMaxPlayers; ++port)
             {
                 const int player = player_of(unsigned(port));
-                const bool want = player == 0 || porpoise::pad::playing(player);
+                const bool want = player == 0 || player_here(player);
                 if (want != h.plugged[port])
                 {
                     h.plugged[port] = want;
@@ -2005,7 +2059,7 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
             ps5::debug::mark_value("core: player 1 in GameCube port", h.p1_port + 1);
         }
         for (int port = 0; port < porpoise::pad::kMaxPlayers; ++port)
-            if (!h.plugged[port] && porpoise::pad::playing(player_of(unsigned(port))) && !nunchuk_port(port))
+            if (!h.plugged[port] && player_here(player_of(unsigned(port))) && !nunchuk_port(port))
             {
                 h.plugged[port] = true;
                 h.api.set_controller_port_device(unsigned(port), port_device(port));

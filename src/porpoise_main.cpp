@@ -67,6 +67,7 @@
 #include "porpoise_pad.hpp"
 #include "porpoise_move.hpp"
 #include "porpoise_console.hpp"
+#include "porpoise_gcadapter.hpp"
 #include "porpoise_notify.hpp"
 #include "porpoise_ra.hpp"
 #include "ui_widescreen.hpp"
@@ -430,7 +431,8 @@ void on_terminate()
 void close_usb()
 {
     const bool closed = porpoise::dolphinbar::close_for_exit(1500);
-    const bool gc_closed = porpoise::ns2gc::close_for_exit(800) && porpoise::bt::close_for_exit(800);
+    const bool gc_closed = porpoise::ns2gc::close_for_exit(800) && porpoise::bt::close_for_exit(800) &&
+                           porpoise::gcadapter::close_for_exit(500);
     ps5::debug::mark_value("main: USB devices closed", closed && gc_closed ? 1 : 0);
 }
 
@@ -2832,6 +2834,7 @@ int main(int argc, char **argv)
     porpoise::pad::open();
     /* The Switch 2's GameCube controller, whenever it's plugged in. */
     porpoise::ns2gc::start();
+    porpoise::gcadapter::start(); /* 5.0: the GameCube controller adapter (#41) */
     porpoise::bt::start(); /* and without its cable, through a USB Bluetooth adapter */
     porpoise::audio::open();
     porpoise::move::start(); /* Move test builds: the PlayStation Move as player 1's Wii Remote */
