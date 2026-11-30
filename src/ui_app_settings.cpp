@@ -43,6 +43,7 @@
 #include "title_build_identity.h"
 #include "qrcodegen.h"
 #include "porpoise_console.hpp"
+#include "porpoise_shaderlists.hpp"
 #endif
 #endif
 
@@ -1726,6 +1727,13 @@ void App::build_settings()
            "Cross checks what Porpoise can see and do on this console - the jailbreak, its folder, drives, games, "
            "the last game's speed - and saves the results with the logs, to share on the Discord.",
            "Run\xE2\x80\xA6", kRowDiagnostic);
+#ifndef PORPOISE_DESKTOP
+    action("Share Shader Lists",
+           "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or "
+           "GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for "
+           "everyone. They hold no saves or personal data.",
+           "Copy\xE2\x80\xA6", kRowShareShaders);
+#endif
 
     /* Credits: one row that opens them; Ruben first, his mark beside his name. */
     {
@@ -2733,6 +2741,24 @@ App::Action App::activate_row(const SettingRow &row)
         sfx(Sound::MenuScroll);
         show_setup_check(false);
         return Action::None;
+    case kRowShareShaders:
+    {
+        sfx(Sound::MenuScroll);
+        const std::string usb = usb_root();
+        if (usb.empty())
+        {
+            open_dialog(DialogKind::Info, tr("No USB drive"), tr("Plug in a USB drive and try again."), "");
+            return Action::None;
+        }
+        const int n = porpoise::shaderlists::export_to(saves_dir_ + "/User/Cache", usb + "/Porpoise Shader Lists");
+        open_dialog(DialogKind::Info, n > 0 ? tr("Shader lists copied") : tr("No shader lists yet"),
+                    n > 0 ? trf("{n} games' shader lists are in Porpoise Shader Lists on the USB drive. Share the "
+                                "folder on the Discord or in a GitHub issue.",
+                                {{"n", std::to_string(n)}})
+                          : tr("Play a game for a while first: its list grows as it meets new shaders."),
+                    "");
+        return Action::None;
+    }
     case kRowImportLossless:
     {
         sfx(Sound::MenuScroll);

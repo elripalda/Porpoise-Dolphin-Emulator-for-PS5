@@ -67,6 +67,7 @@
 #include "porpoise_pad.hpp"
 #include "porpoise_move.hpp"
 #include "porpoise_console.hpp"
+#include "porpoise_shaderlists.hpp"
 #include "porpoise_gcadapter.hpp"
 #include "porpoise_notify.hpp"
 #include "porpoise_ra.hpp"
@@ -857,6 +858,7 @@ void fetch_covers(bool force = false)
     {
         request.feed_path = g_data + "/recommended.ini";
         request.release_path = g_data + "/latest-release.json";
+        request.shader_dir = g_data + "/shader-lists";
     }
     for (const porpoise::ui::Game &game : g_library.games())
         if (!game.id.empty())
@@ -3369,6 +3371,10 @@ int main(int argc, char **argv)
                 ps5::debug::mark("main: graphics mods on for this game");
             }
         }
+        /* 5.0: the shared shader list for this game, merged into its own
+         * (porpoise_shaderlists.hpp): its shaders get built before they're drawn. */
+        if (launch->id.size() == 6 && !launch->boot_menu)
+            porpoise::shaderlists::merge_into(g_data + "/shader-lists", g_saves_path + "/User/Cache", launch->id);
         /* 4.0: Build Shaders Before Starting builds every shader the game's
          * list (User/Cache/<ID>.uidcache) names before its first picture. If
          * the last start never got that far, the list is set aside (renamed,

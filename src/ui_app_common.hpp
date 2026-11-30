@@ -83,6 +83,7 @@ enum RowAction
     kRowControllers,  /* Controllers & Accessories: the test and diagnosis screen (folder: which device) */
     kRowReportGame,   /* 5.0: a game's settings > Report This Game: left / right what's wrong, Cross saves a report */
     kRowImportLossless, /* 5.0: Video > Import Lossless.dll from USB (Lossless Scaling frame generation) */
+    kRowShareShaders,   /* 5.0: About > Share Shader Lists: every game's uidcache onto a USB drive */
 };
 
 /* Prompts with a keycap instead of a face-button glyph (draw_prompts). */

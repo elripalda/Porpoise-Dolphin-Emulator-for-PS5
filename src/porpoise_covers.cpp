@@ -43,6 +43,7 @@
 
 #include "porpoise_gametdb.hpp"
 #include "porpoise_http.hpp"
+#include "porpoise_shaderlists.hpp"
 #include "title_threads.hpp"
 #include "trace.hpp"
 
@@ -68,6 +69,7 @@ struct Job
         Feed,
         Release,
         Recut, /* a box here already, cut again (no download) */
+        Shaders, /* 5.0: the shared shader lists for the library's games */
     } kind;
     std::string id;
 };
@@ -79,7 +81,8 @@ struct Worker
     bool running = false;
     std::atomic<bool> stopping{false};
     bool force = false;
-    std::string dir, info_path, info_lang, feed_path, release_path;
+    std::string dir, info_path, info_lang, feed_path, release_path, shader_dir;
+    std::vector<std::string> ids;
     std::vector<Job> jobs;
     std::atomic<int> phase{0};
     std::atomic<bool> info_ready{false};
@@ -528,6 +531,15 @@ void *run(void *)
             continue;
         }
 
+        if (job.kind == Job::Shaders)
+        {
+            const int got = porpoise::shaderlists::download(
+                g.shader_dir, g.ids, [&](const std::string &url, std::vector<std::uint8_t> &data) {
+                    return http.get(url, data, {}, std::size_t(32) << 20);
+                });
+            log("shared shader lists: " + std::to_string(got) + " new or updated");
+            continue; /* not counted in the progress */
+        }
         if (job.kind == Job::Feed || job.kind == Job::Release)
         {
             std::vector<std::uint8_t> data;
@@ -611,6 +623,8 @@ bool start(const Request &request)
     g.info_lang = request.info_lang;
     g.feed_path = request.feed_path;
     g.release_path = request.release_path;
+    g.shader_dir = request.shader_dir;
+    g.ids = request.ids;
     g.jobs.clear();
     /* The small daily ones first. */
     auto stale = [](const std::string &path) {
@@ -621,6 +635,8 @@ bool start(const Request &request)
         g.jobs.push_back({Job::Feed, ""});
     if (!request.release_path.empty() && stale(request.release_path))
         g.jobs.push_back({Job::Release, ""});
+    if (!request.shader_dir.empty() && stale(request.shader_dir + "/index.txt"))
+        g.jobs.push_back({Job::Shaders, ""});
     std::vector<std::string> ids;
     for (const std::string &id : request.ids)
         if ((id.size() == 6 || id.size() == 4) && std::find(ids.begin(), ids.end(), id) == ids.end())
@@ -665,7 +681,7 @@ bool start(const Request &request)
     mkdir(g.dir.c_str(), 0777);
     int daily = 0;
     for (const Job &j : g.jobs)
-        daily += j.kind == Job::Feed || j.kind == Job::Release || j.kind == Job::Recut;
+        daily += j.kind == Job::Feed || j.kind == Job::Release || j.kind == Job::Recut || j.kind == Job::Shaders;
     g.total = int(g.jobs.size()) - daily;
     g.done = 0;
     g.active = true;
@@ -711,7 +727,7 @@ std::string status()
     const int phase = g.phase.load();
     if (phase == Job::Info)
         return "Getting game info";
-    if (phase == Job::Feed || phase == Job::Release || phase == Job::Recut)
+    if (phase == Job::Feed || phase == Job::Release || phase == Job::Recut || phase == Job::Shaders)
         return "";
     return std::string(phase == Job::Disc ? "Getting disc art " : "Getting covers ") +
            std::to_string(std::min(g.done.load() + 1, g.total.load())) + " of " + std::to_string(g.total.load());
