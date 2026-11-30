@@ -6,10 +6,18 @@
  * (ps5/frontend/fe_ps5.cpp) use these libraries. */
 #include "porpoise_http.hpp"
 
+#include <algorithm>
+#include <arpa/inet.h>
 #include <condition_variable>
 #include <cstdio>
+#include <cstring>
 #include <mutex>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
+#include "porpoise_dns.hpp"
 #include "trace.hpp"
 
 extern "C"
@@ -51,6 +59,114 @@ namespace
 std::mutex g_one_lock;
 std::condition_variable g_one_free;
 bool g_one_busy = false;
+
+/* 5.0 Beta 3 (issue #44): GameTDB's art when the console's own lookups fail.
+ * Jailbreaks that point the console's DNS at a local blocker (Y2JB's
+ * 127.0.0.2 with NanoDNS) can leave libSceHttp2 unable to find any name; the
+ * art then comes over plain HTTP from GameTDB, its address asked of a public
+ * DNS server. Only for art.gametdb.com (public pictures, no account). */
+bool plain_host(const std::string &url, std::string &host, std::string &path)
+{
+    const std::string kHost = "art.gametdb.com";
+    for (const char *scheme : {"https://", "http://"})
+    {
+        const std::string pre = std::string(scheme) + kHost + "/";
+        if (url.compare(0, pre.size(), pre) == 0)
+        {
+            host = kHost;
+            path = url.substr(pre.size() - 1);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool public_lookup(const std::string &host, std::uint32_t &address)
+{
+    static std::mutex lock;
+    static std::uint32_t kept = 0;
+    {
+        std::lock_guard<std::mutex> l(lock);
+        if (kept)
+        {
+            address = kept;
+            return true;
+        }
+    }
+    for (const char *server : {"1.1.1.1", "8.8.8.8", "9.9.9.9"})
+    {
+        int ms = 0;
+        std::string text;
+        if (porpoise::dns::probe(server, host, ms, text) == 1)
+        {
+            in_addr a{};
+            if (inet_pton(AF_INET, text.c_str(), &a) == 1)
+            {
+                std::lock_guard<std::mutex> l(lock);
+                kept = address = a.s_addr;
+                ps5::debug::mark(("http: " + host + " is " + text + " (asked " + server + ")").c_str());
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+int plain_get(const std::string &host, const std::string &path, std::vector<std::uint8_t> &out, std::size_t limit)
+{
+    out.clear();
+    std::uint32_t address = 0;
+    if (!public_lookup(host, address))
+        return -1;
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    sockaddr_in sa{};
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(80);
+    sa.sin_addr.s_addr = address;
+    timeval tv{15, 0};
+    ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+    if (::connect(fd, reinterpret_cast<sockaddr *>(&sa), sizeof sa) != 0)
+    {
+        ::close(fd);
+        return -1;
+    }
+    const std::string req = "GET " + path + " HTTP/1.0\r\nHost: " + host +
+                            "\r\nUser-Agent: Porpoise\r\nConnection: close\r\n\r\n";
+    if (::send(fd, req.data(), req.size(), 0) != static_cast<ssize_t>(req.size()))
+    {
+        ::close(fd);
+        return -1;
+    }
+    std::vector<std::uint8_t> all;
+    std::uint8_t buf[16384];
+    for (;;)
+    {
+        const ssize_t n = ::recv(fd, buf, sizeof buf, 0);
+        if (n <= 0)
+            break;
+        all.insert(all.end(), buf, buf + n);
+        if (all.size() > limit + 65536)
+        {
+            ::close(fd);
+            return -1;
+        }
+    }
+    ::close(fd);
+    static const std::uint8_t kEnd[] = {'\r', '\n', '\r', '\n'};
+    const auto head_end = std::search(all.begin(), all.end(), kEnd, kEnd + 4);
+    if (head_end == all.end())
+        return -1;
+    const std::string head(all.begin(), head_end);
+    int status = -1;
+    if (std::sscanf(head.c_str(), "HTTP/%*d.%*d %d", &status) != 1)
+        return -1;
+    if (status == 200)
+        out.assign(head_end + 4, all.end());
+    return status;
+}
 }
 
 bool Session::init()
@@ -67,8 +183,12 @@ bool Session::init()
     const int gs = sceNetCtlGetState(state);
     if (gs == 0 && state[0] >= 0 && state[0] < 3)
     {
-        ps5::debug::mark((std::string(name_) + ": the console is not online").c_str());
-        return false;
+        /* 5.0 Beta 3 (#44): only noted. Some jailbreak setups report it while
+         * the network works; a request that can't reach anything fails anyway. */
+        ps5::debug::mark_value((std::string(name_) + ": the console says it isn't online; trying anyway").c_str(),
+                               state[0]);
+        if (state[0] == 0)
+            return false; /* no cable or Wi-Fi at all */
     }
     (void)sceNetInit(); /* an error only means it is up already */
     pool_ = sceNetPoolCreate(name_, 64 * 1024, 0);
@@ -109,6 +229,24 @@ void Session::term()
 
 int Session::get(const std::string &url, std::vector<std::uint8_t> &out,
                  const std::function<bool(std::size_t)> &progress, std::size_t limit)
+{
+    const int status = get_console(url, out, progress, limit);
+    std::string host, path;
+    if (status < 0 && plain_host(url, host, path))
+    {
+        const int plain = plain_get(host, path, out, limit);
+        if (!plain_told_)
+        {
+            plain_told_ = true;
+            ps5::debug::mark_value(("http: " + url + ": the console's request failed; plain HTTP").c_str(), plain);
+        }
+        return plain;
+    }
+    return status;
+}
+
+int Session::get_console(const std::string &url, std::vector<std::uint8_t> &out,
+                         const std::function<bool(std::size_t)> &progress, std::size_t limit)
 {
     out.clear();
     if (tmpl_ < 0)

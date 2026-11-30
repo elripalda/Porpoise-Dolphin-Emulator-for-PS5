@@ -38,9 +38,11 @@ public:
                 const std::vector<std::pair<std::string, std::string>> *headers = nullptr);
 
 private:
+    int get_console(const std::string &url, std::vector<std::uint8_t> &out,
+                    const std::function<bool(std::size_t)> &progress, std::size_t limit);
     const char *name_;
     const char *agent_;
     int pool_ = -1, ssl_ = -1, ctx_ = -1, tmpl_ = -1;
-    bool netctl_ = false, locked_ = false;
+    bool netctl_ = false, locked_ = false, plain_told_ = false;
 };
 } // namespace porpoise::http
