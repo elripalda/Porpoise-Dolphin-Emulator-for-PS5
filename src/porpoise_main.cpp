@@ -1260,6 +1260,7 @@ void apply_sound_set(int set)
 
 void apply_settings()
 {
+    porpoise::ui::recommend::set_pro(g_settings.ps5_pro != 0);
     porpoise::sound::set_music_track(new_look_music(g_settings.ui_theme) ? 1 : 0);
     porpoise::sound::set_music(g_settings.menu_music, g_settings.music_volume / 10.0f);
     porpoise::sound::set_effects(g_settings.menu_sounds, g_settings.sounds_volume / 10.0f);

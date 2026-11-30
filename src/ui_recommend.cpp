@@ -13,6 +13,7 @@ namespace
 {
 std::string g_feed_path, g_settings_dir, g_bundled_path;
 bool g_loaded = false;
+bool g_pro = false;
 std::map<std::string, Pick> g_picks;
 
 std::string trim(std::string s)
@@ -57,6 +58,10 @@ void read_feed(const std::string &path)
         const std::string k = trim(s.substr(0, eq)), v = trim(s.substr(eq + 1));
         if (k == "note")
             here[id].note = v;
+        else if (k == "pro_note")
+            here[id].pro_note = v;
+        else if (k.rfind("pro.", 0) == 0 && k.size() > 4)
+            here[id].pro_values.push_back({k.substr(4), v});
         else if (!k.empty())
             here[id].values.push_back({k, v});
     }
@@ -272,6 +277,11 @@ std::vector<Fix> dolphin_fixes(const std::string &id)
     return out;
 }
 
+void set_pro(bool pro)
+{
+    g_pro = pro;
+}
+
 bool pick_for(const std::string &id, Pick &out)
 {
     if (!g_loaded)
@@ -281,9 +291,28 @@ bool pick_for(const std::string &id, Pick &out)
                                  key.substr(0, std::min<std::size_t>(3, key.size()))})
     {
         const auto it = g_picks.find(k);
-        if (!k.empty() && it != g_picks.end() && !it->second.values.empty())
+        if (!k.empty() && it != g_picks.end() && (!it->second.values.empty() || (g_pro && !it->second.pro_values.empty())))
         {
             out = it->second;
+            if (g_pro && !out.pro_values.empty())
+            {
+                /* The Pro's value for a key the base picks have, or one more pick. */
+                for (const auto &pv : out.pro_values)
+                {
+                    bool replaced = false;
+                    for (auto &bv : out.values)
+                        if (bv.first == pv.first)
+                        {
+                            bv.second = pv.second;
+                            replaced = true;
+                        }
+                    if (!replaced)
+                        out.values.push_back(pv);
+                }
+                if (!out.pro_note.empty())
+                    out.note = out.pro_note;
+                out.pro = true;
+            }
             return true;
         }
     }

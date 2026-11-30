@@ -38,6 +38,10 @@ struct Pick
 {
     std::string note; /* why, from the feed */
     std::vector<std::pair<std::string, std::string>> values; /* Settings keys and values */
+    /* 5.0: pro.<key> = value and pro_note: on a PS5 Pro, these go over values */
+    std::string pro_note;
+    std::vector<std::pair<std::string, std::string>> pro_values;
+    bool pro = false; /* pick_for used the Pro picks */
 };
 
 /* feed: the downloaded data/recommended.ini; bundled: the copy that ships in
@@ -51,5 +55,7 @@ void describe_dolphin(const std::string &settings_key, const std::string &value,
 void feed_changed();
 std::vector<Fix> dolphin_fixes(const std::string &id);
 bool pick_for(const std::string &id, Pick &out);
+/* 5.0: the console is a PS5 Pro (Settings > Video > Console): pick_for adds a game's pro. picks. */
+void set_pro(bool pro);
 } // namespace recommend
 } // namespace porpoise::ui

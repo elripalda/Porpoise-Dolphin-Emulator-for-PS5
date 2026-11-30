@@ -653,6 +653,11 @@ void App::add_game_rows(Settings &t, bool per_game)
         toggle("crop_overscan", "Trim the Game's Black Edges",
                "Dolphin hides the black borders some games draw at the edges.", &t.crop_overscan);
     }
+    if (!per_game)
+        choice("ps5_pro", "Console",
+               "Which PS5 this is. On a PS5 Pro, Auto Boost uses a game's PS5 Pro picks where it has them: "
+               "usually a higher internal resolution, since the Pro's GPU has room for it.",
+               &t.ps5_pro, 0, {"PS5", "PS5 Pro"});
     toggle("fps_overlay", "FPS Overlay", "Shows the frame rate in the corner while you play.", &t.fps_overlay);
     toggle("vsync", "V-Sync",
            "Shows every frame on the TV's own refresh, for the smoothest motion. Off times frames with Porpoise's "
@@ -2009,7 +2014,10 @@ void App::add_recommended_rows()
         RecRow all;
         all.kind = RecRow::AllPicks;
         add(tr("Auto Boost"),
-            (pick.note.empty() ? tr("Settings that run this game best on PS5, as tested.") : pick.note) + "  " +
+            (pick.note.empty() ? (pick.pro ? tr("Settings that run this game best on PS5 Pro, as tested.")
+                                           : tr("Settings that run this game best on PS5, as tested."))
+                               : pick.note) +
+                "  " +
                 tr("Cross turns them all on or off."),
             all);
         for (const auto &[k, v] : pick.values)
