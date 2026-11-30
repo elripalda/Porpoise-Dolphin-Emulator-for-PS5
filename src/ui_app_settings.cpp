@@ -613,6 +613,18 @@ void App::add_game_rows(Settings &t, bool per_game)
         if (!why.empty() && t.fg_method == 1)
             rows_.back().help += "  " + tr(why);
     }
+    if (!per_game && t.fg_method == 1)
+    {
+        SettingRow r;
+        r.section = section;
+        r.label = tr("Import Lossless.dll from USB");
+        r.help = tr("Copies Lossless.dll from a USB drive (its top folder, or a Lossless Scaling folder on it) to "
+                    "/data/porpoise/lossless. Copy it onto the drive from your own Lossless Scaling's folder on PC "
+                    "(Steam: right-click Lossless Scaling, Manage, Browse local files).");
+        r.values = {tr("Import\xE2\x80\xA6")};
+        r.action = kRowImportLossless;
+        rows_.push_back(r);
+    }
     choice("fg_flow", "Frame Generation Quality",
            "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which "
            "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below; Best always on a PS5 Pro.",
@@ -2721,6 +2733,70 @@ App::Action App::activate_row(const SettingRow &row)
         sfx(Sound::MenuScroll);
         show_setup_check(false);
         return Action::None;
+    case kRowImportLossless:
+    {
+        sfx(Sound::MenuScroll);
+        std::string found;
+        for (int i = 0; i < 8 && found.empty(); ++i)
+        {
+            const std::string root = "/mnt/usb" + std::to_string(i);
+            for (const char *sub : {"", "/Lossless Scaling", "/LosslessScaling", "/lossless", "/porpoise/lossless"})
+            {
+                const std::string path = root + sub + "/Lossless.dll";
+                struct stat st;
+                if (stat(path.c_str(), &st) == 0 && st.st_size > 0)
+                {
+                    found = path;
+                    break;
+                }
+            }
+        }
+        if (found.empty())
+        {
+            open_dialog(DialogKind::Info, tr("Lossless.dll isn't on a USB drive"),
+                        tr("Copy Lossless.dll from your own Lossless Scaling's folder on PC to the top of a USB drive, "
+                           "plug it in, and try again."),
+                        "");
+            return Action::None;
+        }
+        const std::string folder = data_dir_ + "/lossless";
+        mkdir(folder.c_str(), 0777);
+        const std::string dest = folder + "/Lossless.dll", part = dest + ".part";
+        bool ok = false;
+        if (std::FILE *in = std::fopen(found.c_str(), "rb"))
+        {
+            if (std::FILE *out = std::fopen(part.c_str(), "wb"))
+            {
+                std::vector<char> buf(1 << 16);
+                ok = true;
+                for (;;)
+                {
+                    const std::size_t n = std::fread(buf.data(), 1, buf.size(), in);
+                    if (n == 0)
+                    {
+                        ok = !std::ferror(in);
+                        break;
+                    }
+                    if (std::fwrite(buf.data(), 1, n, out) != n)
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+                ok = std::fclose(out) == 0 && ok;
+            }
+            std::fclose(in);
+        }
+        if (ok)
+            ok = std::rename(part.c_str(), dest.c_str()) == 0;
+        else
+            std::remove(part.c_str());
+        open_dialog(DialogKind::Info, ok ? tr("Lossless.dll imported") : tr("Lossless.dll couldn't be copied"),
+                    ok ? tr("Lossless Scaling frame generation can be used from the next game you start.")
+                       : tr("Check that /data has room, and try again."),
+                    "");
+        return Action::None;
+    }
     case kRowImportSaves:
     {
         sfx(Sound::MenuScroll);
