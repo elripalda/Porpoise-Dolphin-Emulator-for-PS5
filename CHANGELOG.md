@@ -1,5 +1,56 @@
 # Changelog
 
+## 5.0
+
+Everything from the three 5.0 test builds, plus What's New, every language
+complete, and Dynamic Resolution that remembers each game.
+
+**Controllers**
+- **Real Wii Remotes** through a Mayflash DolphinBar (mode 4): up to four,
+  with their Nunchuk, Classic Controller, MotionPlus, pointer, motion, rumble
+  and speaker, and a Controllers & Accessories page with live tests (from
+  CroCop86's fork).
+- **GameCube controllers**: Nintendo's GameCube adapter (or a Mayflash in Wii U
+  mode) for four real controllers with rumble (#41), and the Switch 2's
+  GameCube controller by USB or Bluetooth (CroCop86).
+- **Up to four PlayStation Moves straight from the PS5**, each with its own ball
+  color; Move Management still works as a fallback.
+- **Trigger Press Point** for L2 / R2 (#45), and Classic Controller L and R
+  follow the controls that play them (#42).
+
+**Picture and speed**
+- **SMAA** (High or Ultra), on the game's picture before the screen filters
+  and frame generation.
+- **Lossless Scaling frame generation** (ported from swordpdf's PS5SX2), from
+  your own Lossless.dll, now imported straight from a USB drive. Porpoise's
+  own frame generation stays the default, with a Quality setting (Auto, Best,
+  Fast).
+- **Dynamic Resolution**: while the graphics hold a game below full speed, the
+  internal resolution steps down a notch and back up once there's room. Each
+  game starts where it settled last time.
+- **Shared shader lists**: each game's list downloads with the covers and is
+  added to yours at its start, so games stutter less the first time. Share
+  Shader Lists copies yours to a USB drive to send in.
+- **PS5 Pro found on its own**: Auto Boost uses a game's Pro picks, and frame
+  generation stays on Best.
+- **Auto Boost picks** for Punch-Out!! and WWE Day of Reckoning 2: 720p with
+  Dynamic Resolution (1080p on a Pro).
+- **VRR is found more reliably.**
+
+**Everything else**
+- **What's New in 5.0**, once, at the first start.
+- **Compatibility list**: how a game runs on PS5, at the top of its Auto Boost
+  (data/compat.ini, downloaded daily; docs/compatibility.md is made from it),
+  and **Report This Game** to open a GitHub issue with the details filled in.
+- **5.1 surround sound** (Dolby Pro Logic II) (#43, DaniTG).
+- **Swedish** (#34, yeager), and **every language complete**: all 16 have every
+  text, including the 4.x ones some were missing.
+- **Fixes**: covers download again when the console's own web access fails
+  (#44); no crash loop after an update, since a shader cache that stops games
+  twice is set aside (#33); large zeroed allocations really are zeroed (#40); a
+  NAND import never writes over a save it couldn't set aside (#39); moving the
+  data folder stops, and keeps the original, when a file can't be read (#38).
+
 ## 5.0 Beta 3 — test build
 
 - **Dynamic Resolution** (Settings > Video, and the in-game menu): while the
