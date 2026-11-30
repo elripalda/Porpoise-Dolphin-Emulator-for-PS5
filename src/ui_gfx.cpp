@@ -1862,6 +1862,61 @@ void Gfx::push(Texture *t, const Vertex v[4])
     if (batches_.empty() || batches_.back().set != set)
         batches_.push_back({set, std::uint32_t(vertices_.size()), 0});
     static const int order[6] = {0, 1, 2, 0, 2, 3};
+    Vertex filled[4];
+    bool spread = false;
+    if (filling() && target_w_ > 0 && target_h_ > 0)
+    {
+        /* The design over the whole screen (set_fill). In the design's own
+         * clip space (-1..1 over its 16:9), a place goes to the same place in
+         * the screen's; what keeps its shape is drawn there at its own size. */
+        const float fx = target_w_ / win_w_, fy = target_h_ / win_h_;
+        const int kind = int(v[0].p0[0] + 0.5f);
+        if ((fx < 0.999f || fy < 0.999f) && kind != K_BACKGROUND)
+        {
+            float nx[4], ny[4], min_x = 1e9f, max_x = -1e9f, min_y = 1e9f, max_y = -1e9f, cx = 0, cy = 0;
+            for (int i = 0; i < 4; ++i)
+            {
+                const float w = std::fabs(v[i].pos[3]) > 1e-6f ? v[i].pos[3] : 1.0f;
+                nx[i] = v[i].pos[0] / w / fx;
+                ny[i] = v[i].pos[1] / w / fy;
+                min_x = std::min(min_x, nx[i]), max_x = std::max(max_x, nx[i]);
+                min_y = std::min(min_y, ny[i]), max_y = std::max(max_y, ny[i]);
+                cx += nx[i] * 0.25f, cy += ny[i] * 0.25f;
+            }
+            const bool area = kind == K_PANEL || kind == K_GLASS || kind == K_FX;
+            const float px = target_w_ / kDesignW;
+            /* A small panel is a dot, a knob, a badge: it keeps its shape. */
+            const bool small = area && px > 0 && v[0].p1[2] / px < 84.0f && v[0].p1[3] / px < 84.0f;
+            bool sx = area ? !small : false, sy = area ? !small : false;
+            if (max_x - min_x >= 1.8f)
+                sx = true; /* across the whole design: across the whole screen */
+            if (max_y - min_y >= 1.8f)
+                sy = true;
+            if (group_depth_ > 0)
+            {
+                cx = group_x_ / (kDesignW * 0.5f) - 1.0f;
+                cy = group_y_ / (kDesignH * 0.5f) - 1.0f;
+                sx = sy = false; /* every part of it, its glass too */
+            }
+            for (int i = 0; i < 4; ++i)
+            {
+                filled[i] = v[i];
+                const float w = std::fabs(v[i].pos[3]) > 1e-6f ? v[i].pos[3] : 1.0f;
+                filled[i].pos[0] = (sx ? nx[i] : cx + (nx[i] - cx) * fx) * w;
+                filled[i].pos[1] = (sy ? ny[i] : cy + (ny[i] - cy) * fy) * w;
+                if (area)
+                {
+                    /* Its shape in real pixels: corners stay round. */
+                    if (sx)
+                        filled[i].p1[0] /= fx, filled[i].p1[2] /= fx;
+                    if (sy)
+                        filled[i].p1[1] /= fy, filled[i].p1[3] /= fy;
+                }
+            }
+            v = filled;
+            spread = true;
+        }
+    }
     const float fade = layer_fade_ * intro_fade_, dy = layer_dy_ + intro_dy_;
     const float scale = look_.content_scale;
     const bool layered = layer_dx_ != 0 || dy != 0 || fade < 1 || scale != 1;
@@ -1874,8 +1929,8 @@ void Gfx::push(Texture *t, const Vertex v[4])
         Vertex &o = vertices_.back();
         o.pos[0] *= scale; /* clip space: about the middle of the screen */
         o.pos[1] *= scale;
-        o.pos[0] += layer_dx_ * 2.0f / kDesignW * (target_w_ / window_w()) * o.pos[3];
-        o.pos[1] += dy * 2.0f / kDesignH * (target_h_ / window_h()) * o.pos[3];
+        o.pos[0] += layer_dx_ * 2.0f / kDesignW * (spread ? 1.0f : target_w_ / window_w()) * o.pos[3];
+        o.pos[1] += dy * 2.0f / kDesignH * (spread ? 1.0f : target_h_ / window_h()) * o.pos[3];
         if (int(o.p0[0] + 0.5f) == K_GLASS)
             o.p2[3] *= fade;
         else if (kind == K_PANEL)
@@ -1966,21 +2021,8 @@ void Gfx::fx(int which, float strength)
 {
     Vertex v[4]{};
     float pos[4][4];
-    /* The design area, or the whole window round it (set_window): the room
-     * goes on to the screen's edges, past a 16:9 box. */
-    float x0 = 0, y0 = 0, x1 = kDesignW, y1 = kDesignH;
-    if (win_w_ > 0 && win_h_ > 0 && target_w_ > 0 && target_h_ > 0)
-    {
-        x0 = -origin_x_ * kDesignW / target_w_;
-        x1 = (win_w_ - origin_x_) * kDesignW / target_w_;
-        y0 = -origin_y_ * kDesignH / target_h_;
-        y1 = (win_h_ - origin_y_) * kDesignH / target_h_;
-    }
-    corners_flat(x0, y0, x1 - x0, y1 - y0, pos);
-    const float local[4][2] = {{x0 / kDesignW, y0 / kDesignH},
-                               {x1 / kDesignW, y0 / kDesignH},
-                               {x1 / kDesignW, y1 / kDesignH},
-                               {x0 / kDesignW, y1 / kDesignH}};
+    corners_flat(0, 0, kDesignW, kDesignH, pos);
+    const float local[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
     for (int i = 0; i < 4; ++i)
     {
         std::memcpy(v[i].pos, pos[i], sizeof pos[i]);
@@ -1997,8 +2039,21 @@ void Gfx::background(float alpha)
 {
     Vertex v[4]{};
     float pos[4][4];
-    corners_flat(0, 0, kDesignW, kDesignH, pos);
-    const float local[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    /* The design area, or the whole window round it (set_window): the room
+     * goes on to the screen's edges, past a 16:9 box. */
+    float x0 = 0, y0 = 0, x1 = kDesignW, y1 = kDesignH;
+    if (win_w_ > 0 && win_h_ > 0 && target_w_ > 0 && target_h_ > 0)
+    {
+        x0 = -origin_x_ * kDesignW / target_w_;
+        x1 = (win_w_ - origin_x_) * kDesignW / target_w_;
+        y0 = -origin_y_ * kDesignH / target_h_;
+        y1 = (win_h_ - origin_y_) * kDesignH / target_h_;
+    }
+    corners_flat(x0, y0, x1 - x0, y1 - y0, pos);
+    const float local[4][2] = {{x0 / kDesignW, y0 / kDesignH},
+                               {x1 / kDesignW, y0 / kDesignH},
+                               {x1 / kDesignW, y1 / kDesignH},
+                               {x0 / kDesignW, y1 / kDesignH}};
     for (int i = 0; i < 4; ++i)
     {
         std::memcpy(v[i].pos, pos[i], sizeof pos[i]);
@@ -2506,6 +2561,9 @@ float Gfx::text(Font font, float size, float x, float y, Color c, Align a, const
     const FontData &f = face(font);
     const float k = size / kBase;
     const float width = measure(font, size, s, spacing);
+    /* One thing on a screen that isn't 16:9 (set_fill): it stays whole,
+     * where it's anchored. */
+    const Whole whole(*this, x, y + size * 0.5f);
     if (a == Align::Center)
         x -= width * 0.5f;
     else if (a == Align::Right)

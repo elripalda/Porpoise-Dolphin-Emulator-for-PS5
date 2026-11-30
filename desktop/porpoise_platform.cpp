@@ -101,10 +101,19 @@ std::mutex g_touch_mutex;
 /* Pixels to the launcher's design space (its 16:9 area of the window). */
 void to_design(float px, float py, float &x, float &y)
 {
+#ifdef PORPOISE_ANDROID
+    /* The design is laid out over the whole screen (Gfx::set_fill). */
+    int ww = 0, wh = 0;
+    if (g_window)
+        SDL_GetWindowSizeInPixels(g_window, &ww, &wh);
+    x = ww > 0 ? px * 1920.0f / float(ww) : 0;
+    y = wh > 0 ? py * 1080.0f / float(wh) : 0;
+#else
     float ax, ay, aw, ah;
     porpoise::platform::design_area(ax, ay, aw, ah);
     x = aw > 0 ? (px - ax) * 1920.0f / aw : 0;
     y = ah > 0 ? (py - ay) * 1080.0f / ah : 0;
+#endif
 }
 
 /* ---- Controllers ------------------------------------------------------------------------- */
@@ -348,6 +357,32 @@ void fill_from_keyboard(PadSample &s)
     for (const auto &key : kKeys)
         if (down(key.key))
             s.buttons |= key.bit;
+#if defined(PORPOISE_ANDROID) && !defined(__ANDROID__)
+    /* Trying the Android build's screens on a PC, unattended:
+     * PORPOISE_TEST_KEYS="9:cross,10.5:right" presses each for a moment at
+     * that many seconds in. */
+    if (const char *script = std::getenv("PORPOISE_TEST_KEYS"))
+    {
+        static const Uint64 began = SDL_GetTicks();
+        const double now = double(SDL_GetTicks() - began) / 1000.0;
+        static const std::pair<const char *, std::uint32_t> kNames[] = {
+            {"up", pad_up}, {"down", pad_down}, {"left", pad_left}, {"right", pad_right}, {"cross", pad_cross},
+            {"circle", pad_circle}, {"square", pad_square}, {"triangle", pad_triangle}, {"l1", pad_l1}, {"r1", pad_r1},
+            {"l2", pad_l2}, {"r2", pad_r2}, {"options", pad_options}, {"touch", pad_touch_pad}};
+        for (const char *at = script; at && *at;)
+        {
+            char name[16] = {};
+            double when = 0;
+            if (std::sscanf(at, "%lf:%15[a-z0-9]", &when, name) == 2 && now >= when && now < when + 0.15)
+                for (const auto &n : kNames)
+                    if (std::strcmp(n.first, name) == 0)
+                        s.buttons |= n.second;
+            at = std::strchr(at, ',');
+            if (at)
+                ++at;
+        }
+    }
+#endif
     if (down(SDL_SCANCODE_ESCAPE) || down(SDL_SCANCODE_AC_BACK)) /* (AC_BACK: Android's back gesture) */
         s.buttons |= g_in_game ? (pad_options | pad_touch_pad) : pad_circle;
     if (k[SDL_SCANCODE_1])
@@ -537,7 +572,14 @@ bool init(int argc, char **argv)
 #ifdef __ANDROID__
     g_window = SDL_CreateWindow("Porpoise", 0, 0, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
 #else
-    g_window = SDL_CreateWindow("Porpoise", 1280, 720,
+    int start_w = 1280, start_h = 720;
+#ifdef PORPOISE_ANDROID
+    /* The Android build's code tried on a PC: a window the shape of a phone,
+     * a tablet or an unfolded foldable (PORPOISE_WINDOW=2340x1080). */
+    if (const char *size = std::getenv("PORPOISE_WINDOW"))
+        std::sscanf(size, "%dx%d", &start_w, &start_h);
+#endif
+    g_window = SDL_CreateWindow("Porpoise", start_w, start_h,
                                 SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
 #endif
     if (!g_window)
@@ -551,7 +593,9 @@ bool init(int argc, char **argv)
     }
 #ifndef __ANDROID__
     SDL_SetWindowMinimumSize(g_window, 640, 360);
+#ifndef PORPOISE_ANDROID
     SDL_SetWindowAspectRatio(g_window, 16.0f / 9.0f, 16.0f / 9.0f);
+#endif
     if (fullscreen)
         toggle_fullscreen();
 #else
@@ -823,7 +867,7 @@ void design_area(float &x, float &y, float &w, float &h)
         h = 1080;
         return;
     }
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(PORPOISE_ANDROID)
     /* Phones are wider than 16:9 (20:9 and more): the launcher keeps its
      * shape in the middle; tablets taller than 16:9 get bands above and below. */
     if (float(ww) * 9.0f > float(wh) * 16.0f)

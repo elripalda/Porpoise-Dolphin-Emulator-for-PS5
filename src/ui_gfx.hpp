@@ -233,6 +233,37 @@ public:
         win_w_ = w;
         win_h_ = h;
     }
+    /* A screen wider or taller than 16:9 (Android: phones, tablets, an
+     * unfolded foldable): the design is laid out over all of it. Places
+     * spread to the screen's shape; panels and glass grow with them, while
+     * text, icons, covers and pictures keep their own shape, each moved as a
+     * whole. Off: the design keeps its 16:9 in the middle. */
+    void set_fill(bool on) { fill_ = on; }
+    bool filling() const { return fill_ && win_w_ > 0 && win_h_ > 0; }
+    /* Several quads that are one thing (a game case, a disc): moved together,
+     * about this place in the design. Text is its own group. */
+    void group(float x, float y)
+    {
+        if (group_depth_++ == 0)
+        {
+            group_x_ = x;
+            group_y_ = y;
+        }
+    }
+    void end_group()
+    {
+        if (group_depth_ > 0)
+            --group_depth_;
+    }
+    /* group() for as long as this lives. */
+    struct Whole
+    {
+        Gfx &g;
+        Whole(Gfx &gfx, float x, float y) : g(gfx) { g.group(x, y); }
+        ~Whole() { g.end_group(); }
+        Whole(const Whole &) = delete;
+        Whole &operator=(const Whole &) = delete;
+    };
     float origin_x() const { return origin_x_; }
     float origin_y() const { return origin_y_; }
     float target_w() const { return target_w_; }
@@ -489,6 +520,9 @@ private:
     unsigned slot_ = 0;
     float target_w_ = 1920, target_h_ = 1080;
     float win_w_ = 0, win_h_ = 0;
+    bool fill_ = false;
+    int group_depth_ = 0;
+    float group_x_ = 0, group_y_ = 0;
     float origin_x_ = 0, origin_y_ = 0; /* where the design area starts in the frame (Android: wider screens) */
     float time_ = 0, dim_ = 0;
     float text_boost_ = 0;

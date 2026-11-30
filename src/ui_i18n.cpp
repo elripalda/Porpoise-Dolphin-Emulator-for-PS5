@@ -137,7 +137,17 @@ const std::string &for_android(const std::string &text)
         {
             if (word_at(out, at, n))
             {
-                out.replace(at, n, w.second);
+                /* In a label ("DualSense Speaker") or at a sentence's start,
+                 * it keeps its capital. */
+                std::string to = w.second;
+                const bool starts = at == 0 || (at >= 2 && out[at - 2] == '.');
+                const bool label = at + n + 1 < out.size() && out[at + n] == ' ' &&
+                                   std::isupper(static_cast<unsigned char>(out[at + n + 1]));
+                const bool alone = at == 0 && at + n == out.size();
+                if ((starts || label || alone) && std::isupper(static_cast<unsigned char>(w.first[0])) &&
+                    std::strncmp(w.first, "the ", 4) != 0 && std::strncmp(w.first, "a ", 2) != 0)
+                    to[0] = char(std::toupper(static_cast<unsigned char>(to[0])));
+                out.replace(at, n, to);
                 at += m;
             }
             else

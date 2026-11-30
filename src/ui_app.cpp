@@ -558,8 +558,7 @@ App::Action App::update(const Input &in, double dt)
      * asked first. */
     if (pressed(BtnCircle) && at_home())
     {
-        open_dialog(DialogKind::LeaveApp, tr("Leave Big Picture Mode?"),
-                    tr("You'll go back to the Porpoise app. Your games and settings stay as they are."), tr("Leave"));
+        open_dialog(DialogKind::LeaveApp, tr("Close Porpoise?"), "", tr("Close"));
         sfx(Sound::MenuScroll);
         return Action::None;
     }
@@ -2167,6 +2166,7 @@ void App::draw_prompts(const std::vector<std::pair<Glyph, std::string>> &left_in
 void App::draw_tile(Game *game, float cx, float cy, float w, float h, float yaw, float alpha, bool focused,
                     bool reflection)
 {
+    const Gfx::Whole whole(*g_, cx, cy); /* one thing, on a screen of any shape (Gfx::set_fill) */
     Gfx &g = *g_;
     const float m = 13.0f; /* glass frame margin */
     const float glow = focused ? 20.0f : 0.0f;

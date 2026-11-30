@@ -544,6 +544,7 @@ void begin_ui_frame(float dim)
     float ww = 0, wh = 0;
     porpoise::platform::window_px(ww, wh);
     g_gfx.set_window(ww, wh);
+    g_gfx.set_fill(true); /* the interface over the whole screen, whatever its shape */
     g_gfx.begin(porpoise::vk::current_slot(), aw, ah, float(g_time), dim, g_settings.reduced_motion);
 #else
     g_gfx.begin(porpoise::vk::current_slot(), float(porpoise::vk::screen_width()),
@@ -1553,7 +1554,7 @@ void list_other_discs()
                      });
 }
 
-#ifdef PORPOISE_ANDROID
+#ifdef PORPOISE_PHONE_MENU
 void show_android_menu(); /* below */
 #endif
 
@@ -1582,7 +1583,7 @@ void menu_opened(void *)
                 current = own + int(i);
     }
     g_app.set_menu_discs(std::move(numbers), current, std::move(titles));
-#ifdef PORPOISE_ANDROID
+#ifdef PORPOISE_PHONE_MENU
     show_android_menu();
     return;
 #endif
@@ -1682,13 +1683,13 @@ void apply_menu_key(const std::string &key)
     }
     }
 
-#ifdef PORPOISE_ANDROID
+#ifdef PORPOISE_PHONE_MENU
 int android_menu_paused(); /* below: the phone's own in-game menu */
 #endif
 
 int menu_paused(void *)
 {
-#ifdef PORPOISE_ANDROID
+#ifdef PORPOISE_PHONE_MENU
     return android_menu_paused();
 #endif
     const porpoise::pad::State &pad = porpoise::pad::state();
@@ -1754,7 +1755,7 @@ int menu_paused(void *)
     return answer;
 }
 
-#ifdef PORPOISE_ANDROID
+#ifdef PORPOISE_PHONE_MENU
 /* The phone's own in-game menu: an Android sheet over the game
  * (PorpoiseActivity's GameMenu), sized for a phone. It sends what the player
  * chose as short commands (porpoise::android::take_menu_command), done here
@@ -2785,7 +2786,11 @@ void launch_frame(bool core_frame, double fps, void *)
         draw_motion_readout();
 #ifdef PORPOISE_ANDROID
     if (!g_menu_open)
+    {
+        g_gfx.set_fill(false); /* (placed in the window's own pixels) */
         porpoise::touchctl::draw(g_gfx); /* the on-screen controls */
+        g_gfx.set_fill(true);
+    }
 #endif
     if (!g_menu_open)
     {
@@ -2794,7 +2799,7 @@ void launch_frame(bool core_frame, double fps, void *)
         if (g_arcade_hint_from < 0)
             draw_fg_hint();
     }
-#ifndef PORPOISE_ANDROID
+#ifndef PORPOISE_PHONE_MENU
     if (g_menu_open)
         g_app.draw_game_menu(g_time); /* (Android: the phone's own menu, over the game) */
 #endif
@@ -3299,7 +3304,15 @@ int main(int argc, char **argv)
      * outputs 120 Hz (the PS5 at 1440p or 4K on a 120 Hz TV, V-Sync on, no
      * VRR), for quicker, smoother menus; otherwise 60. Games keep their own. */
     const double tv_hz = porpoise::pacer::measure_display();
+#ifdef __ANDROID__
+    /* A phone's screen at its own rate (90, 120, 144 Hz: PorpoiseActivity asks
+     * for its fastest): the menus draw a frame for each of its refreshes. */
+    (void)tv_hz;
+    const double screen_hz = std::max(porpoise::vk::display_hz(), porpoise::platform::display_hz());
+    const double hz = screen_hz > 61.0 && screen_hz < 170.0 ? screen_hz : porpoise::vk::refresh_hz();
+#else
     const double hz = g_settings.vsync && tv_hz > 100.0 && tv_hz < 130.0 ? tv_hz : porpoise::vk::refresh_hz();
+#endif
     ps5::debug::mark_value("main: the menus' frames a second", int(hz + 0.5));
     g_pacer.start(hz, "launcher");
     porpoise::ui::Game *relaunch = nullptr; /* left to start afresh (in-game Apply) */

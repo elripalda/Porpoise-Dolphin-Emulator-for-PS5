@@ -111,15 +111,19 @@ public final class LauncherActivity extends Activity implements Library.Listener
         mReady = true;
         phoneDefaults();
         bigPictureDefaults();
+        interfaceDefaults();
         mStack.clear();
         mContent.removeAllViews();
         boolean console = mSettings.consoleMode() == Settings.CONSOLE_ALWAYS
             || (mSettings.consoleMode() == Settings.CONSOLE_AUTO && controllerConnected());
-        push(new LibraryScreen(this));
-        if (console && !mConsoleDismissed)
-            mMain.postDelayed(this::bigPicture, 300);
-        mLibrary.scan(mSettings);
-        mMain.postDelayed(() -> mLibrary.fetchArt(mSettings, false), 1500);
+        /* Porpoise is its own interface (the engine's: every theme and view,
+         * all its settings, achievements): this was only the way in. */
+        Intent i = new Intent(this, PorpoiseActivity.class);
+        /* Already open (the icon tapped again): that one comes back, as it was. */
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
     /* Once: what suits a phone, where the engine's own defaults suit a PS5,
@@ -150,9 +154,20 @@ public final class LauncherActivity extends Activity implements Library.Listener
             return;
         Ini ini = mSettings.ini();
         ini.set("whats_new", "50");
-        if (getResources().getConfiguration().smallestScreenWidthDp < 600)
-            ini.set("text_size", "1"); /* Large */
         mSettings.app().edit().putBoolean("defaults_written_3", true).apply();
+    }
+
+    /* Once (test 4): Porpoise's own welcome (choose a theme) and setup are
+     * shown, and the text is the size a phone or tablet in the hand needs. */
+    private void interfaceDefaults() {
+        if (mSettings.app().getBoolean("defaults_written_4", false))
+            return;
+        Ini ini = mSettings.ini();
+        ini.set("welcome_45", "0");
+        ini.set("setup_checked", "0");
+        ini.set("menu_music", "1"); /* Porpoise's own sound */
+        ini.set("text_size", getResources().getConfiguration().smallestScreenWidthDp < 600 ? "2" : "1"); /* Larger, Large */
+        mSettings.app().edit().putBoolean("defaults_written_4", true).apply();
     }
 
     public Library library() {

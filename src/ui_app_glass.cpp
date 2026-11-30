@@ -1546,8 +1546,13 @@ void App::draw_glass_menu(float alpha)
         move = camera = ball = true;
         pads = 1;
     }
-    const float cy0 = y + 122, ch = 100, cw = (r - l - 14) * 0.5f;
-    for (int c = 0; c < 2; ++c)
+#ifdef PORPOISE_ANDROID
+    const int cards = 1; /* (no PS3 Eye on a phone: the controllers have the row) */
+#else
+    const int cards = 2;
+#endif
+    const float cy0 = y + 122, ch = 100, cw = cards == 1 ? r - l : (r - l - 14) * 0.5f;
+    for (int c = 0; c < cards; ++c)
     {
         const float cx = l + float(c) * (cw + 14);
         glass_pill(cx, cy0, cw, ch, 18, 0.8f * alpha);

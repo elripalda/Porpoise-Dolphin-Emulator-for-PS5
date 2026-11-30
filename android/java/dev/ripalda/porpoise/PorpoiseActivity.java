@@ -32,6 +32,7 @@ import org.libsdl.app.SDLActivity;
 
 public class PorpoiseActivity extends SDLActivity {
     private static PorpoiseActivity sInstance;
+    private static float sRefresh = 60f; /* the screen's fastest rate (pickFastestRefresh) */
     /* The storage question has an answer (asked and answered, or not needed). */
     private static volatile boolean sStorageAnswered = false;
     private boolean mAskedThisTime = false;
@@ -79,6 +80,19 @@ public class PorpoiseActivity extends SDLActivity {
             } else {
                 mSx = mSy = 1f;
                 getHolder().setSizeFromLayout();
+            }
+        }
+
+        /* The surface says it draws at the screen's fastest rate, so Android
+         * keeps the screen there (a phone otherwise drops a game to 60 Hz). */
+        @Override
+        public void surfaceChanged(android.view.SurfaceHolder holder, int format, int width, int height) {
+            super.surfaceChanged(holder, format, width, height);
+            try {
+                if (Build.VERSION.SDK_INT >= 30 && sRefresh > 61f && holder.getSurface() != null && holder.getSurface().isValid())
+                    holder.getSurface().setFrameRate(sRefresh, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+            } catch (Exception e) {
+                /* (the hint only) */
             }
         }
 
@@ -233,6 +247,8 @@ public class PorpoiseActivity extends SDLActivity {
                 best = m;
         WindowManager.LayoutParams p = getWindow().getAttributes();
         p.preferredDisplayModeId = best.getModeId();
+        p.preferredRefreshRate = best.getRefreshRate();
+        sRefresh = best.getRefreshRate();
         getWindow().setAttributes(p);
     }
 
