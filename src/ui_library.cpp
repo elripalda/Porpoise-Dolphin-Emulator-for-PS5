@@ -9,6 +9,8 @@
  * fall back to the file name. */
 #include "ui_library.hpp"
 
+#include <set>
+#include <sys/stat.h>
 #include <map>
 #include <mutex>
 
@@ -480,6 +482,22 @@ std::vector<std::string> find_game_files(const std::vector<std::string> &roots, 
         if (was_cut && cut)
             cut->push_back(root);
     }
+#if defined(__ANDROID__) || defined(PORPOISE_ANDROID)
+    /* A phone reaches the same folder by several names (/sdcard,
+     * /storage/emulated/0, the Porpoise folder and a folder the player chose
+     * inside it): each file once, by what it is rather than how it was reached. */
+    {
+        std::set<std::pair<unsigned long long, unsigned long long>> seen;
+        std::vector<std::string> once;
+        for (std::string &f : files)
+        {
+            struct stat st{};
+            if (::stat(f.c_str(), &st) != 0 || seen.insert({(unsigned long long)st.st_dev, (unsigned long long)st.st_ino}).second)
+                once.push_back(std::move(f));
+        }
+        files.swap(once);
+    }
+#endif
     return files;
 }
 

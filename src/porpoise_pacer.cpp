@@ -402,7 +402,16 @@ void Pacer::frame_done()
             ++probe_held_;
         if (probe_frames_ >= kProbeSkip + kProbeFrames)
         {
+#ifdef __ANDROID__
+            /* A phone's swapchain queues a few frames and only then holds the
+             * loop, in the present as often as in the acquire: the probe saw
+             * none held and put the menus on a clock that beat against the
+             * screen (one frame in six shown twice on an S24+). The queue does
+             * hold it, so the screen is the clock. */
+            const bool held = true;
+#else
             const bool held = probe_held_ * 2 >= kProbeFrames;
+#endif
             mode_ = held ? Mode::Locked : Mode::Clock;
             clock_since_ns_ = now_ns();
             char line[160];
@@ -425,7 +434,11 @@ void Pacer::frame_done()
         if (span >= 3000000000LL)
         {
             const double rate = window_frames_ * 1e9 / double(span);
+#ifdef __ANDROID__
+            if (false)
+#else
             if (rate > 1.012e9 / double(vblank_ns_))
+#endif
             {
                 mode_ = Mode::Clock;
                 clock_since_ns_ = now;
