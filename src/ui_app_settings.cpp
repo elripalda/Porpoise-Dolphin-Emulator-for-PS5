@@ -41,6 +41,7 @@
 #if defined(__has_include)
 #if __has_include("title_build_identity.h")
 #include "title_build_identity.h"
+#include "qrcodegen.h"
 #endif
 #endif
 
@@ -1775,6 +1776,23 @@ void App::build_game_settings()
     reset.values = {tr("Reset\xE2\x80\xA6")};
     reset.action = kRowResetGame;
     rows_.push_back(reset);
+    if (game_for_)
+    {
+        /* 5.0: an easier report for a game that doesn't run right. */
+        SettingRow rep;
+        rep.section = "This Game";
+        rep.label = tr("Report This Game");
+        rep.key = "report_game";
+        rep.help = tr("Pick what's wrong with left and right. Scan the code with your phone to open a report on "
+                      "GitHub with the game, the problem and your Porpoise version filled in. Cross also saves "
+                      "Porpoise's logs to /data/porpoise/reports (and a USB drive) to attach.");
+        rep.values = {tr("Won't Start"), tr("Crashes or Freezes"), tr("Runs Slow"), tr("Looks Wrong"),
+                      tr("Sounds Wrong"), tr("Controls"),          tr("Something Else")};
+        report_kind_ = std::clamp(report_kind_, 0, int(rep.values.size()) - 1);
+        rep.int_value = &report_kind_;
+        rep.action = kRowReportGame;
+        rows_.push_back(rep);
+    }
     if (game_for_ && !game_for_->id.empty())
     {
         SettingRow art;
@@ -2724,6 +2742,36 @@ App::Action App::activate_row(const SettingRow &row)
                         "");
         return Action::None;
     }
+    case kRowReportGame:
+    {
+        sfx(Sound::MenuScroll);
+        std::string usb;
+        const std::string where = save_report(usb);
+        if (!where.empty() && game_for_)
+            if (std::FILE *f = std::fopen((where + "/about.txt").c_str(), "a"))
+            {
+                const std::size_t k = std::size_t(report_kind_);
+                std::fprintf(f, "Reported game: %s (%s, %s)\nProblem: %s\n", game_for_->title.c_str(),
+                             game_for_->id.c_str(), game_for_->platform.c_str(),
+                             k < row.values.size() ? row.values[k].c_str() : "");
+                std::fclose(f);
+            }
+        if (where.empty())
+            open_dialog(DialogKind::Info, tr("No report saved"),
+                        tr("Porpoise couldn't write the report folder. The code beside Report This Game still opens "
+                           "the report on your phone."),
+                        "");
+        else
+            open_dialog(DialogKind::Info, tr("Report saved"),
+                        (usb.empty() ? trf("Porpoise's logs are in {path}.", {{"path", where}})
+                                     : trf("Porpoise's logs are in {path}, and on your USB drive as {usb}.",
+                                           {{"path", where}, {"usb", usb}})) +
+                            " " +
+                            tr("Scan the code beside Report This Game to open the report on GitHub, say what "
+                               "happened, and attach the files if you can."),
+                        "");
+        return Action::None;
+    }
     case kRowPickVersion:
     {
         if (updating() || update_phase_ == 1 || version_pick_ < 0 || version_pick_ >= int(version_tags_.size()))
@@ -3031,6 +3079,12 @@ App::Action App::update_settings(bool up, bool down, bool left, bool right)
     if (row.action == kRowPickVersion && (left || right) && !row.values.empty())
     {
         version_pick_ = std::clamp(version_pick_ + (right ? 1 : -1), 0, int(row.values.size()) - 1);
+        sfx(Sound::MenuScroll);
+        return Action::None;
+    }
+    if (row.action == kRowReportGame && (left || right) && !row.values.empty())
+    {
+        report_kind_ = std::clamp(report_kind_ + (right ? 1 : -1), 0, int(row.values.size()) - 1);
         sfx(Sound::MenuScroll);
         return Action::None;
     }
@@ -3620,6 +3674,17 @@ void App::draw_settings()
             const float qs = 118, qx = px + pw - qs - 70, qy = py + 22; /* above the first row */
             g.panel(qx - 8, qy - 8, qs + 16, qs + 16, rgba(0x07102E, 0.5f), 1, kR, with_alpha(kCyan, 0.9f), 1.6f, 8);
             g.image(qr_, qx, qy, qs, qs, kWhite, 10);
+        }
+    }
+    /* 5.0: a game's Report This Game: a code to a GitHub issue about it, filled in. */
+    if (!on_rail_ && game_for_ && settings_row_ >= 0 && settings_row_ < int(rows_.size()) &&
+        rows_[std::size_t(settings_row_)].action == kRowReportGame)
+    {
+        if (Texture *code = report_qr(g, report_url_for(*game_for_)))
+        {
+            const float qs = 236, qx = px + pw - qs - 70, qy = py + 22;
+            g.panel(qx - 10, qy - 10, qs + 20, qs + 20, rgba(0x07102E, 0.5f), 1, kR, with_alpha(kCyan, 0.9f), 1.6f, 8);
+            g.image(code, qx, qy, qs, qs, kWhite, 10);
         }
     }
     /* About > Created by: Ruben's mark, large, where the code shows. */
@@ -4222,4 +4287,79 @@ void App::draw_browser()
     draw_prompts(left, right, "");
 }
 
+} // namespace porpoise::ui
+
+namespace porpoise::ui
+{
+namespace
+{
+/* For a URL's query: letters, digits and -_.~ as they are, the rest %XX. */
+std::string url_escape(const std::string &s)
+{
+    static const char *const hex = "0123456789ABCDEF";
+    std::string out;
+    for (unsigned char c : s)
+    {
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+            c == '.' || c == '~')
+            out += char(c);
+        else
+        {
+            out += '%';
+            out += hex[c >> 4];
+            out += hex[c & 15];
+        }
+    }
+    return out;
+}
+} // namespace
+
+/* 5.0: a new GitHub issue with the game, the problem and this build filled in.
+ * Kept short, so the code stays easy for a phone to read off a TV. */
+std::string App::report_url_for(const Game &game) const
+{
+    static const char *const kKinds[] = {"Won't start", "Crashes or freezes", "Runs slow", "Looks wrong",
+                                         "Sounds wrong", "Controls",          "Something else"};
+    const char *kind = kKinds[std::clamp(report_kind_, 0, 6)];
+    std::string title = game.title.size() > 48 ? game.title.substr(0, 48) : game.title;
+    const std::string issue_title = "[" + game.id + "] " + title + ": " + kind;
+    const std::string body = "Game: " + title + " (" + game.id + ", " + game.platform + ")\nProblem: " + kind +
+                             "\nPorpoise: " + build_label() + "\nOwn settings: " + std::to_string(game_keys_.size()) +
+                             "\n\nWhat happened:\n";
+    return "https://github.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5/issues/new?title=" + url_escape(issue_title) +
+           "&body=" + url_escape(body);
+}
+
+Texture *App::report_qr(Gfx &g, const std::string &url)
+{
+    if (url == report_url_ && report_qr_)
+        return report_qr_;
+    if (report_qr_)
+    {
+        g.free_texture(report_qr_);
+        report_qr_ = nullptr;
+    }
+    report_url_ = url;
+    static std::uint8_t code[qrcodegen_BUFFER_LEN_MAX], temp[qrcodegen_BUFFER_LEN_MAX];
+    if (!qrcodegen_encodeText(url.c_str(), temp, code, qrcodegen_Ecc_LOW, qrcodegen_VERSION_MIN,
+                              qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true))
+        return nullptr;
+    /* Navy on white with a quiet zone of two modules, each module 4 x 4 pixels
+     * so the picture scales without smearing. */
+    const int n = qrcodegen_getSize(code), border = 2, scale = 4, side = (n + border * 2) * scale;
+    std::vector<std::uint8_t> px(std::size_t(side) * std::size_t(side) * 4);
+    for (int y = 0; y < side; ++y)
+        for (int x = 0; x < side; ++x)
+        {
+            const int mx = x / scale - border, my = y / scale - border;
+            const bool dark = mx >= 0 && my >= 0 && mx < n && my < n && qrcodegen_getModule(code, mx, my);
+            std::uint8_t *p = &px[(std::size_t(y) * std::size_t(side) + std::size_t(x)) * 4];
+            p[0] = dark ? 0x07 : 0xFF;
+            p[1] = dark ? 0x10 : 0xFF;
+            p[2] = dark ? 0x2E : 0xFF;
+            p[3] = 0xFF;
+        }
+    report_qr_ = g.texture_rgba(px.data(), side, side);
+    return report_qr_;
+}
 } // namespace porpoise::ui

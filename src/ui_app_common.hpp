@@ -22,10 +22,10 @@ namespace porpoise::ui::look
 {
 constexpr const char *kVersion = "5.0";
 constexpr int kBuild = 1; /* a release named "... (build N)" with a higher N is newer */
-constexpr int kVersionMajor = 4, kVersionMinor = 5, kVersionPatch = 0;
+constexpr int kVersionMajor = 5, kVersionMinor = 0, kVersionPatch = 0;
 /* 0 for a final release; its betas (1, 2...) come before it, and its alphas
  * before those (-1000 + n: alpha 1 is -999), as porpoise::update reads tags. */
-constexpr int kVersionBeta = 0; /* 4.5 (0: the release) */
+constexpr int kVersionBeta = 1; /* 5.0 test build 1 (0: the release) */
 /* A test build's tag: shown by the logo, and in a notice at the first start
  * of each such build. Release for neither. */
 enum class Channel
@@ -34,7 +34,7 @@ enum class Channel
     Beta,
     Alpha,
 };
-constexpr Channel kChannel = Channel::Release; /* 4.5 */
+constexpr Channel kChannel = Channel::Beta; /* 5.0 test build: Release for the 5.0 release */
 /* This build, for the notice: shown again when any of these change. */
 constexpr int kNoticeId = (((((kVersionMajor * 10 + kVersionMinor) * 10 + kVersionPatch) * 100 + kVersionBeta) * 100 +
                             kBuild) * 4 + int(kChannel));
@@ -81,6 +81,7 @@ enum RowAction
     kRowAllSettings,  /* 4.0: Show All Settings (Settings and a game's settings) */
     kRowCredits,      /* 4.5: About > Credits: shows or folds away the credits */
     kRowControllers,  /* Controllers & Accessories: the test and diagnosis screen (folder: which device) */
+    kRowReportGame,   /* 5.0: a game's settings > Report This Game: left / right what's wrong, Cross saves a report */
 };
 
 /* Prompts with a keycap instead of a face-button glyph (draw_prompts). */

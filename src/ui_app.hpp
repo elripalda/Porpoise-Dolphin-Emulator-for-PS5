@@ -1949,6 +1949,13 @@ private:
     Texture *flags_ = nullptr; /* Settings > Interface > Language */
     bool flags_tried_ = false;
     Texture *qr_ = nullptr; /* Settings > About: the Discord */
+    /* 5.0: a game's settings > Report This Game: what's wrong, and the code
+     * that opens a GitHub issue about it, filled in, on a phone. */
+    int report_kind_ = 0;
+    std::string report_url_;       /* the issue the code below opens */
+    Texture *report_qr_ = nullptr; /* made from report_url_ (report_qr()) */
+    std::string report_url_for(const Game &game) const;
+    Texture *report_qr(Gfx &g, const std::string &url);
     Texture *ripalda_ = nullptr; /* Ruben's mark, beside his name in About */
     bool mark_tried_ = false;
     bool qr_tried_ = false;

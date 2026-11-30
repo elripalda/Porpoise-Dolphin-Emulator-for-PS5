@@ -9666,5 +9666,53 @@
  {
   "en": "CroCop86's Porpoise fork brought real Wii Remotes through a Mayflash DolphinBar, the Controllers & Accessories page, and the Switch 2's GameCube controller by USB and Bluetooth. github.com/CroCop86",
   "section": "5.0"
+ },
+ {
+  "en": "Report This Game",
+  "section": "5.0"
+ },
+ {
+  "en": "Pick what's wrong with left and right. Scan the code with your phone to open a report on GitHub with the game, the problem and your Porpoise version filled in. Cross also saves Porpoise's logs to /data/porpoise/reports (and a USB drive) to attach.",
+  "section": "5.0"
+ },
+ {
+  "en": "Won't Start",
+  "section": "5.0"
+ },
+ {
+  "en": "Crashes or Freezes",
+  "section": "5.0"
+ },
+ {
+  "en": "Runs Slow",
+  "section": "5.0"
+ },
+ {
+  "en": "Looks Wrong",
+  "section": "5.0"
+ },
+ {
+  "en": "Sounds Wrong",
+  "section": "5.0"
+ },
+ {
+  "en": "Something Else",
+  "section": "5.0"
+ },
+ {
+  "en": "Porpoise couldn't write the report folder. The code beside Report This Game still opens the report on your phone.",
+  "section": "5.0"
+ },
+ {
+  "en": "Porpoise's logs are in {path}.",
+  "section": "5.0"
+ },
+ {
+  "en": "Porpoise's logs are in {path}, and on your USB drive as {usb}.",
+  "section": "5.0"
+ },
+ {
+  "en": "Scan the code beside Report This Game to open the report on GitHub, say what happened, and attach the files if you can.",
+  "section": "5.0"
  }
 ]

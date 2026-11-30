@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.0 — test build
+## 5.0 Beta 1 — test build
 
 - **Real Wii Remotes** through a Mayflash DolphinBar, and a Controllers &
   Accessories page (from CroCop86's fork).
@@ -15,6 +15,9 @@
 - **Classic Controller L and R** follow the controls that play them (#42).
 - **Console: PS5 Pro** (Settings > Video): Auto Boost uses a game's PS5 Pro
   picks where it has them.
+- **Report This Game** in each game's settings: pick what's wrong, scan the
+  code to open a GitHub issue with the game, problem and version filled in;
+  Cross saves the logs to attach.
 - **Two stacked screen filters**: Smooth Edges + Sharpen, and FSR 1 + Smooth
   Edges.
 
