@@ -67,6 +67,7 @@
 #include "porpoise_pad.hpp"
 #include "porpoise_move.hpp"
 #include "porpoise_console.hpp"
+#include "porpoise_notify.hpp"
 #include "porpoise_ra.hpp"
 #include "ui_widescreen.hpp"
 #include "porpoise_sound.hpp"
@@ -367,6 +368,12 @@ std::vector<std::string> g_other_disc_keys;
 std::vector<std::string> g_other_disc_resume;
 /* 4.0: a file that says a game is starting, gone once it shows a picture. */
 std::string g_boot_marker;
+/* 5.0 Beta 3 (issue #33): any game's start, until its first picture. Found at
+ * the next start, the last game died before showing anything; twice running,
+ * the shaders every game shares (User/Cache/Shaders: Vulkan's pipeline cache
+ * above all, one file for all games) are set aside, renamed, not deleted: a
+ * damaged one crashed every game until the saves folder was cleared. */
+std::string g_any_marker;
 std::vector<int> g_disc_numbers; /* 4.0: the launched disc's number, then theirs (Change Disc) */
 porpoise::ui::Game *g_playing = nullptr;
 bool g_menu_open = false;
@@ -2456,6 +2463,12 @@ void launch_frame(bool core_frame, double fps, void *)
         std::remove(g_boot_marker.c_str()); /* the game showed its first picture */
         g_boot_marker.clear();
     }
+    if (core_frame && !g_any_marker.empty())
+    {
+        std::remove(g_any_marker.c_str());
+        std::remove((g_any_marker + "-count").c_str());
+        g_any_marker.clear();
+    }
     porpoise::ra::pump(); /* the game's achievements list and badges, after an unlock */
     g_time += 1.0 / 60.0;
     if (!g_gfx.ready())
@@ -3374,6 +3387,47 @@ int main(int argc, char **argv)
                 g_boot_marker = marker;
             }
         }
+        {
+            const std::string marker = g_data + "/debug/.game-starting";
+            mkdir((g_data + "/debug").c_str(), 0777);
+            struct stat st;
+            int count = 0;
+            if (stat(marker.c_str(), &st) == 0)
+            {
+                if (std::FILE *f = std::fopen((marker + "-count").c_str(), "r"))
+                {
+                    if (std::fscanf(f, "%d", &count) != 1)
+                        count = 0;
+                    std::fclose(f);
+                }
+                ++count;
+                ps5::debug::mark_value("main: the last game ended before its first picture; times running", count);
+                const std::string shaders = g_saves_path + "/User/Cache/Shaders";
+                if (count >= 2 && stat(shaders.c_str(), &st) == 0)
+                {
+                    std::string aside = shaders + ".set-aside";
+                    for (int n = 2; stat(aside.c_str(), &st) == 0 && n < 50; ++n)
+                        aside = shaders + ".set-aside-" + std::to_string(n);
+                    if (std::rename(shaders.c_str(), aside.c_str()) == 0)
+                    {
+                        ps5::debug::mark(("main: the shared shader cache set aside: " + aside).c_str());
+                        porpoise::notify::plain(porpoise::ui::tr(
+                            "Games stopped twice before starting: Porpoise set its shared shader cache aside."));
+                        count = 0;
+                    }
+                }
+            }
+            if (std::FILE *f = std::fopen((marker + "-count").c_str(), "w"))
+            {
+                std::fprintf(f, "%d\n", count);
+                std::fclose(f);
+            }
+            if (std::FILE *f = std::fopen(marker.c_str(), "w"))
+            {
+                std::fclose(f);
+                g_any_marker = marker;
+            }
+        }
         g_play.write_core_options(g_options_path);
         /* Fast save states: Dolphin leaves its GPU texture cache out of them
          * (Dolphin.ini's base layer, read when the core starts). */
@@ -3759,6 +3813,11 @@ int main(int argc, char **argv)
              * shader list stays as it is next time. */
             std::remove(g_boot_marker.c_str());
             g_boot_marker.clear();
+        }
+        if (!g_any_marker.empty())
+        {
+            std::remove(g_any_marker.c_str()); /* (ended, not died) */
+            g_any_marker.clear();
         }
 #ifdef PORPOISE_DESKTOP
         porpoise::platform::set_in_game(false);
