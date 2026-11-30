@@ -780,6 +780,9 @@ void App::draw_glass_filters(float alpha)
         /* The keycaps: outlined, as on the controller. */
         const float kw = 52, kx = i == 0 ? x - 36 - kw : x + total + 36;
         g.glyph(i == 0 ? Glyph::L1 : Glyph::R1, kx + kw * 0.5f, cy, 38, ink(0.95f * alpha));
+#ifdef PORPOISE_ANDROID
+        th_hit(kx - 40, cy - 60, kw + 80, 120, kThPress, int(i == 0 ? BtnL1 : BtnR1));
+#endif
     }
     float line_x = -1, line_w = 0;
     for (std::size_t i = 0; i < items.size(); ++i)
@@ -859,11 +862,20 @@ void App::draw_glass_prompts(const std::vector<std::pair<Glyph, std::string>> &i
                            !over_dialog))
         return;
     /* (4.5: the size the other themes' hints are, as they are in every theme) */
+#ifdef PORPOISE_ANDROID
+    /* On a phone they are buttons too: larger, for a finger. */
+    const float sc = (settings_->big_prompts ? 1.3f : 1.0f) * 1.5f;
+    const float cy = 1000, gs = 29 * sc, size = ts(21) * sc;
+#else
     const float sc = (settings_->big_prompts ? 1.3f : 1.0f) * 1.12f;
     const float cy = 1014, gs = 29 * sc, size = ts(21) * sc;
+#endif
     float x = 56;
     for (const auto &p : items)
     {
+#ifdef PORPOISE_ANDROID
+        const float x_start = x;
+#endif
         if (int(p.first) >= int(kKeyL2R2))
         {
             /* Two keycaps, outlined. */
@@ -888,6 +900,9 @@ void App::draw_glass_prompts(const std::vector<std::pair<Glyph, std::string>> &i
             x += gs + 10 * sc;
         }
         x += g.text_mid(Font::Bold, size, x, cy, ink(alpha), Align::Left, title_case(tr(p.second))) + 34 * sc;
+#ifdef PORPOISE_ANDROID
+        th_prompt(x_start, x - 34 * sc, cy, p.first);
+#endif
     }
 }
 
@@ -1678,6 +1693,18 @@ void App::draw_glass_menu(float alpha)
             vw += 18;
         }
         g.text_mid(f, ts(23), l + 10, cy, ink(fa), Align::Left, fit(g, f, ts(23), it.label, vr - vw - l - 20));
+#ifdef PORPOISE_ANDROID
+        if (fa > 0.5f)
+        {
+            th_hit(l - 14, iy, r - l + 28, item_h + 4, kThMenu, i);
+            if (arrows)
+            {
+                /* The chosen value's arrows: a tap on either changes it. */
+                th_hit(r - 70, iy, 84, item_h + 4, kThPress, int(BtnRight));
+                th_hit(vr - vw - 40, iy, 70, item_h + 4, kThPress, int(BtnLeft));
+            }
+        }
+#endif
     }
 
     /* Its own buttons, along the bottom. */
@@ -1686,10 +1713,16 @@ void App::draw_glass_menu(float alpha)
     for (const auto &p : {std::pair<Glyph, const char *>{Glyph::Cross, "Open"}, {Glyph::Circle, "Back"}})
     {
         g.glyph(p.first, px + 16, y + h - 46, 32, ink(0.9f * alpha));
+#ifdef PORPOISE_ANDROID
+        const float px0 = px;
+#endif
         px += 40;
         px += g.text_mid(Font::Bold, ts(21), px, y + h - 46, ink(0.9f * alpha), Align::Left,
                          title_case(tr(p.second))) +
               28;
+#ifdef PORPOISE_ANDROID
+        th_prompt(px0, px - 28, y + h - 46, p.first);
+#endif
     }
 }
 

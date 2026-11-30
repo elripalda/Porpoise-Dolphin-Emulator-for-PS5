@@ -593,7 +593,8 @@ void App::add_game_rows(Settings &t, bool per_game)
         rows_.push_back(r);
     }
 #endif
-#ifndef PORPOISE_DESKTOP
+#if !defined(PORPOISE_DESKTOP) || defined(PORPOISE_ANDROID)
+    /* (Android: Porpoise's own frame generation runs on the phone's GPU too.) */
     toggle("frame_gen", "Frame Generation (beta)",
            "Makes a frame between each two of the game's: a 30 fps game is shown at 60, and at 120 Hz (see "
            "Display) a 60 fps game at 120. Adds a little lag and can smear fast motion. Needs V-Sync, or Refresh Rate set to VRR.",
@@ -603,6 +604,8 @@ void App::add_game_rows(Settings &t, bool per_game)
            "fills in the rest, for a steady 60. For games that swing between 30 and 60. The game still runs at full "
            "speed, but this doesn't make a slow game faster. Leave it off for games that hold 60.",
            &t.fg_steady30);
+#endif
+#ifndef PORPOISE_DESKTOP
     choice("fg_method", "Frame Generation Method",
            "Porpoise: Porpoise's own frame generation (AMD FSR 3's optical flow). Lossless Scaling: the frame "
            "generation from Lossless Scaling on PC, ported by swordpdf. Copy Lossless.dll from your own Lossless "
@@ -626,6 +629,8 @@ void App::add_game_rows(Settings &t, bool per_game)
         r.action = kRowImportLossless;
         rows_.push_back(r);
     }
+#endif
+#if !defined(PORPOISE_DESKTOP) || defined(PORPOISE_ANDROID)
     choice("fg_flow", "Frame Generation Quality",
            "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which "
            "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below; Best always on a PS5 Pro.",

@@ -1497,7 +1497,10 @@ private:
         kThRow = 2,   /* Settings: a row (index: into rows_) */
         kThPress = 3, /* a button drawn on screen (index: its Btn bits) */
         kThPick = 4,  /* a choice on a screen (index: which; the screen takes it with take_th_pick) */
+        kThMenu = 5,  /* the side menu: a row (index: into glass_items) */
     };
+    /* A button hint drawn on screen, tappable: the controller button it names. */
+    void th_prompt(float x0, float x1, float cy, Glyph glyph);
     std::vector<ThHit> th_hits_, th_next_;
     bool th_dragging_ = false, th_gap_ = false;
     float th_x_ = 0, th_y_ = 0;

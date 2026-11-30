@@ -55,6 +55,16 @@ std::atomic<bool> g_resized{false};
 bool g_in_game = false;
 /* Keys pressed since the last read, so a tap shorter than a frame still counts. */
 bool g_tapped[SDL_SCANCODE_COUNT] = {};
+/* Android: a controller's buttons that arrive as keyboard keys (many Bluetooth
+ * pads, and keys sent over adb), by Android key code: held, and pressed since
+ * the last read (a press quicker than a frame still counts). */
+bool g_raw_down[128] = {};
+bool g_raw_tapped[128] = {};
+/* A finger that went down and up between two frames: the next frame still
+ * sees it down once, so the screens see a tap however quick it was. */
+int g_quick_down = 0;
+bool g_touch_seen = false; /* touch() has said this finger is down */
+float g_quick_x = 0, g_quick_y = 0;
 bool g_fullscreen = false;
 std::string g_base;
 
@@ -383,6 +393,21 @@ void fill_from_keyboard(PadSample &s)
         }
     }
 #endif
+    {
+        /* Android key codes: BUTTON_A 96, B 97, X 99, Y 100, L1 102, R1 103,
+         * L2 104, R2 105, THUMBL 106, THUMBR 107, START 108, SELECT 109. */
+        static const std::pair<int, std::uint32_t> kRaw[] = {
+            {96, pad_cross}, {97, pad_circle}, {99, pad_square}, {100, pad_triangle}, {102, pad_l1}, {103, pad_r1},
+            {104, pad_l2},   {105, pad_r2},    {106, pad_l3},     {107, pad_r3},      {108, pad_options}, {109, pad_touch_pad}};
+        for (const auto &r : kRaw)
+            if (g_raw_down[r.first] || g_raw_tapped[r.first])
+                s.buttons |= r.second;
+        if (g_raw_down[104] || g_raw_tapped[104])
+            s.left_trigger = 255;
+        if (g_raw_down[105] || g_raw_tapped[105])
+            s.right_trigger = 255;
+        std::memset(g_raw_tapped, 0, sizeof g_raw_tapped);
+    }
     if (down(SDL_SCANCODE_ESCAPE) || down(SDL_SCANCODE_AC_BACK)) /* (AC_BACK: Android's back gesture) */
         s.buttons |= g_in_game ? (pad_options | pad_touch_pad) : pad_circle;
     if (k[SDL_SCANCODE_1])
@@ -617,6 +642,11 @@ bool init(int argc, char **argv)
 void pump()
 {
     SDL_Event e;
+    {
+        std::lock_guard<std::mutex> lock(g_touch_mutex);
+        if (g_quick_down > 0)
+            --g_quick_down; /* the frame after a quick tap: up */
+    }
     while (SDL_PollEvent(&e))
         switch (e.type)
         {
@@ -672,6 +702,7 @@ void pump()
                 g_first = e.tfinger.fingerID;
                 g_first_down_ns = SDL_GetTicksNS();
                 g_touch = {};
+                g_touch_seen = false;
                 g_touch.down = true;
                 g_touch.x = g_touch.x0 = x;
                 g_touch.y = g_touch.y0 = y;
@@ -688,6 +719,12 @@ void pump()
                     const double held = double(SDL_GetTicksNS() - g_first_down_ns) / 1e9;
                     if (!g_touch.moved && held < 0.6 && e.type == SDL_EVENT_FINGER_UP)
                     {
+                        if (!g_touch_seen)
+                        {
+                            g_quick_down = 1; /* (this frame's reads see it down, the next one's up) */
+                            g_quick_x = g_touch.x0;
+                            g_quick_y = g_touch.y0;
+                        }
                         g_tap = true;
                         g_tap_ns = SDL_GetTicksNS();
                         g_tap_x = g_touch.x0;
@@ -698,7 +735,15 @@ void pump()
             g_touch.fingers = int(g_fingers.size());
             break;
         }
+        case SDL_EVENT_KEY_UP:
+            if (e.key.raw < 128)
+                g_raw_down[e.key.raw] = false;
+            break;
         case SDL_EVENT_KEY_DOWN:
+#ifdef __ANDROID__
+            if (e.key.raw < 128)
+                g_raw_down[e.key.raw] = g_raw_tapped[e.key.raw] = true;
+#endif
             if (e.key.scancode < SDL_SCANCODE_COUNT)
                 g_tapped[e.key.scancode] = true;
             if (!e.key.repeat && (e.key.key == SDLK_F11 || (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT))))
@@ -759,6 +804,14 @@ Touch touch()
 {
     std::lock_guard<std::mutex> lock(g_touch_mutex);
     Touch t = g_touch;
+    if (!t.down && g_quick_down == 1)
+    {
+        t.down = true;
+        t.x = t.x0 = g_quick_x;
+        t.y = t.y0 = g_quick_y;
+    }
+    if (g_touch.down)
+        g_touch_seen = true;
     if (t.down)
         t.held_s = double(SDL_GetTicksNS() - g_first_down_ns) / 1e9;
     return t;

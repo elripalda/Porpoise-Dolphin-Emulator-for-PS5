@@ -2121,6 +2121,9 @@ void App::draw_prompts(const std::vector<std::pair<Glyph, std::string>> &left_in
                 g.panel(x - 2, y - 22 * sc, 1.6f, 44 * sc, rgba(0x5A68A8, 0.8f), 1, 0);
             x += 38 * sc;
         }
+#ifdef PORPOISE_ANDROID
+        const float hint_x0 = x;
+#endif
         if (int(left[i].first) >= int(kKeyL2R2))
             x += draw_key_pair(x, y, left[i].first) - 54 + 14;
         else
@@ -2132,6 +2135,9 @@ void App::draw_prompts(const std::vector<std::pair<Glyph, std::string>> &left_in
             x += leader_w;
         }
         x += g.text_mid(Font::SemiBold, size, x, y, kWhite, Align::Left, left[i].second) + 40 * sc;
+#ifdef PORPOISE_ANDROID
+        th_prompt(hint_x0, x - 40 * sc, y, left[i].first);
+#endif
     }
     float rx = 1862;
     for (std::size_t i = right.size(); i-- > 0;)
@@ -2150,6 +2156,9 @@ void App::draw_prompts(const std::vector<std::pair<Glyph, std::string>> &left_in
         }
         else
             g.glyph(right[i].first, glyph_x, y, gs, kWhite);
+#ifdef PORPOISE_ANDROID
+        th_prompt(glyph_x - gs * 0.5f, rx, y, right[i].first);
+#endif
         rx = glyph_x - gs * 0.5f - 38 * sc;
         if (i > 0)
         {
@@ -3753,8 +3762,31 @@ bool App::at_home() const
 
 void App::th_hit(float x, float y, float w, float h, int kind, int index)
 {
-    if (w > 0 && h > 0)
+    if (w > 0 && h > 0 && th_next_.size() < 400) /* (a screen that never reads them doesn't grow them) */
         th_next_.push_back({x, y, w, h, kind, index});
+}
+
+void App::th_prompt(float x0, float x1, float cy, Glyph glyph)
+{
+    std::uint32_t bit = 0;
+    switch (int(glyph))
+    {
+    case int(Glyph::Cross): bit = BtnCross; break;
+    case int(Glyph::Circle): bit = BtnCircle; break;
+    case int(Glyph::Square): bit = BtnSquare; break;
+    case int(Glyph::Triangle): bit = BtnTriangle; break;
+    case int(Glyph::L1): bit = BtnL1; break;
+    case int(Glyph::R1): bit = BtnR1; break;
+    case int(Glyph::L2): bit = BtnL2; break;
+    case int(Glyph::R2): bit = BtnR2; break;
+    case int(Glyph::Options): bit = BtnOptions; break;
+    case int(Glyph::TouchPad): bit = BtnTouch; break;
+    case int(Glyph::L3): bit = BtnL3; break;
+    case int(Glyph::R3): bit = BtnR3; break;
+    default: return; /* (the D-pad, a pair of keys: nothing one tap could press) */
+    }
+    /* A finger is wider than the hint: a generous box around it. */
+    th_hit(x0 - 16, cy - 56, x1 - x0 + 32, 112, kThPress, int(bit));
 }
 
 void App::touch_frame()
@@ -3846,6 +3878,15 @@ void App::touch_frame()
         break;
     case kThPick:
         th_pick_ = hit->index;
+        break;
+    case kThMenu:
+        if (gl_row_ == hit->index)
+            held_ |= BtnCross; /* the chosen row, tapped again: opened */
+        else
+        {
+            gl_row_ = hit->index;
+            sfx(Sound::MenuScroll);
+        }
         break;
     default:
         break;

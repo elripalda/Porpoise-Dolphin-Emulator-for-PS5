@@ -701,6 +701,9 @@ int App::update_game_menu(const Input &in, double dt)
     if (!menu_play_)
         return 1;
 
+#ifdef PORPOISE_ANDROID
+    touch_frame(); /* its hints and any buttons drawn: tappable here too */
+#endif
     /* The Move's pointer: point at a row and pull T; T held and swept up or
      * down goes along the rows; its Start held again closes the menu. */
     mp_frame(held_, !map_in_game_ && !ws_in_game_ && menu_busy_.kind == MenuRequest::None && !menu_slots_mode_ &&
