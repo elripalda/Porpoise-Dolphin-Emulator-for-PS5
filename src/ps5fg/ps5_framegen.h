@@ -162,6 +162,7 @@ namespace ps5::framegen
 			std::uint32_t ubo_count = 0;
 			std::uint32_t groups[3] = {1, 1, 1};
 			bool interpolation = false; // part of the interpolation (skipped on a reset frame)
+			bool finest_search = false; // the full-resolution search (PS5SX2 186: skipped with half_res_flow)
 		};
 
 		bool make_image(image_t& img, VkFormat format, std::uint32_t w, std::uint32_t h, VkImageUsageFlags usage, std::string& error);
