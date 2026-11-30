@@ -1196,8 +1196,29 @@ State read_slot(Slot &slot)
             next.joypad |= static_cast<std::uint16_t>(1u << RETRO_DEVICE_ID_JOYPAD_R2);
         if (w.controller == WiiClassic)
         {
-            next.l2 = static_cast<std::int16_t>(left_trigger * 0x7fff / 255);
-            next.r2 = static_cast<std::int16_t>(right_trigger * 0x7fff / 255);
+            /* The Classic Controller's L and R are analog (Dolphin reads them
+             * from the triggers' axes, not the buttons), so they follow
+             * whichever controls play them: a trigger's travel, or all or
+             * nothing for a button. 5.0 (#42): before, R moved to R1 sent the
+             * button with no travel, and Mario Kart Wii never saw it. */
+            const WiiLayout lay = wii_layout(w, false, slot.pose);
+            auto travel = [&](int input) -> std::int16_t {
+                int best = 0;
+                for (int k = 0; k < lay.count; ++k)
+                {
+                    const WiiBinding &bind = lay.binds[k];
+                    if (bind.input != input || bind.control < 0 || bind.control >= CtlCount)
+                        continue;
+                    const int v = bind.control == CtlL2   ? left_trigger
+                                  : bind.control == CtlR2 ? right_trigger
+                                  : (b & kControlPadBit[bind.control]) ? 255
+                                                                        : 0;
+                    best = std::max(best, v);
+                }
+                return static_cast<std::int16_t>(best * 0x7fff / 255);
+            };
+            next.l2 = travel(WiClL);
+            next.r2 = travel(WiClR);
         }
         if (w.controller == WiiTwoControllers)
         {
