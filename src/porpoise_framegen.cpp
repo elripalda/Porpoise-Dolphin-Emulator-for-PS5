@@ -446,6 +446,7 @@ bool present(const Run &run)
     if (!run.nominal)
         return leave(State::FastForward);
     porpoise::vk::fg::set_debug_view(cfg.debug_view);
+    porpoise::vk::fg::set_flow(cfg.flow);
     if (cfg.log)
         open_csv();
     else if (g.csv)

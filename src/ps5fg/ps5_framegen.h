@@ -117,6 +117,12 @@ namespace ps5::framegen
 		// m73b: the decisions of the interpolation in colour instead of the picture (grey: no motion, green: a motion, red / blue:
 		// an edge where the previous / current frame's side was kept, magenta: an edge blended). For tests.
 		void set_debug_view(bool on) { m_debug_view = on; }
+		// PS5SX2 186: skip the full-resolution search; level 1's upscaled vectors are used as they are (cheaper at 4K)
+		void set_half_res_flow(bool on) { m_half_res_flow = on; }
+		bool half_res_flow() const { return m_half_res_flow; }
+		// PS5SX2 187: clear the luma pyramids on a reset (off: nothing reads them before they are rewritten)
+		void set_reset_clears_luma(bool on) { m_reset_clears_luma = on; }
+		bool reset_clears_luma() const { return m_reset_clears_luma; }
 
 		// m73b: the GPU time of record()'s passes (timestamps after the frame's own work and after the passes, read back k_slots
 		// frames later, never waiting): the mean and the most per frame since take_gpu_time() last ran, in ms. false when the
@@ -206,6 +212,8 @@ namespace ps5::framegen
 		bool m_cleared = false;               // the work images are in GENERAL, the counters were zeroed
 		bool m_prepared = false;              // the frames are in GENERAL
 		bool m_debug_view = false;
+		bool m_half_res_flow = false;
+		bool m_reset_clears_luma = false;
 
 		// m73b: the GPU timer (m74: three timestamps a constant slot)
 		VkQueryPool m_queries = VK_NULL_HANDLE;

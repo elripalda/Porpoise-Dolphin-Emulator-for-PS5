@@ -1694,6 +1694,7 @@ struct FrameGen
     VkFramebuffer fb[2] = {};
     VkImageView output_view = VK_NULL_HANDLE;
     bool debug_view = false;
+    int flow = 0;
 };
 FrameGen g_fg;
 
@@ -1881,6 +1882,11 @@ void set_debug_view(bool on)
     g_fg.debug_view = on;
 }
 
+void set_flow(int mode)
+{
+    g_fg.flow = mode;
+}
+
 Shown frame(unsigned width, unsigned height, float aspect, int filter, float strength, bool reset, unsigned generated,
             bool show_generated, bool late)
 {
@@ -1914,6 +1920,8 @@ Shown frame(unsigned width, unsigned height, float aspect, int filter, float str
             ps5::framegen::interpolator &ip = g_fg.ip;
             ip.prepare(cmd);
             ip.set_debug_view(g_fg.debug_view);
+            ip.set_half_res_flow(g_fg.flow == 2 ||
+                                 (g_fg.flow == 0 && uint64_t(s.extent.width) * s.extent.height > 2560u * 1440u));
             /* The game's picture, sampled as the screen samples it. */
             VkDescriptorImageInfo info{};
             info.sampler = c.sharp ? s.sampler_nearest : s.sampler_linear;

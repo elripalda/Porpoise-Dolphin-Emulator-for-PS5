@@ -600,6 +600,10 @@ void App::add_game_rows(Settings &t, bool per_game)
            "fills in the rest, for a steady 60. For games that swing between 30 and 60. The game still runs at full "
            "speed, but this doesn't make a slow game faster. Leave it off for games that hold 60.",
            &t.fg_steady30);
+    choice("fg_flow", "Frame Generation Quality",
+           "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which "
+           "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.",
+           &t.fg_flow, 0, {"Auto", "Best", "Fast"});
 #endif
     choice("wide", "Widescreen",
            "Auto: 16:9 for a game with a widescreen code or a 16:9 option of its own, 4:3 for the rest. On: the same, "

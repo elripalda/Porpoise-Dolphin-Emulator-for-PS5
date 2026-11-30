@@ -2479,4 +2479,7 @@
 {"Halfway", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Three Quarters", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Makes a frame between each two of the game's: a 30 fps game is shown at 60, and at 120 Hz (see Display) a 60 fps game at 120. Adds a little lag and can smear fast motion. Needs V-Sync, or Refresh Rate set to VRR.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Frame Generation Quality", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Best", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 /* clang-format on */

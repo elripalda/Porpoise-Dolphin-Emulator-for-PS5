@@ -30,6 +30,7 @@ struct Config
     int pacing = 0;          /* developer options: 0 steady only (the pacer), 1 whenever there is room */
     bool safety_net = true;  /* developer options: none for a while when they cost the game its speed */
     bool debug_view = false; /* developer options: the interpolation's choices in color */
+    int flow = 0;            /* 5.0: Frame Generation Quality: 0 auto, 1 best (full-resolution flow), 2 fast (half) */
     bool log = false;        /* developer options: a CSV of every run, in the debug folder */
 };
 void set_config(const Config &config);

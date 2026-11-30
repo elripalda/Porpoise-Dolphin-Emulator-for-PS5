@@ -1193,6 +1193,7 @@ void apply_frame_gen()
         c.pacing = g_settings.fg_pacing;
         c.safety_net = g_settings.fg_safety;
         c.debug_view = g_settings.fg_debug_view;
+        c.flow = g_settings.fg_flow;
         c.log = g_settings.fg_log && g_settings.debug_logs;
     }
     porpoise::framegen::set_config(c);

@@ -9618,5 +9618,17 @@
  {
   "en": "Makes a frame between each two of the game's: a 30 fps game is shown at 60, and at 120 Hz (see Display) a 60 fps game at 120. Adds a little lag and can smear fast motion. Needs V-Sync, or Refresh Rate set to VRR.",
   "section": "5.0"
+ },
+ {
+  "en": "Frame Generation Quality",
+  "section": "5.0"
+ },
+ {
+  "en": "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.",
+  "section": "5.0"
+ },
+ {
+  "en": "Best",
+  "section": "5.0"
  }
 ]

@@ -122,6 +122,8 @@ bool start(std::string &error);
 void stop();
 bool ready();
 void set_debug_view(bool on);
+/* 5.0: 0 auto (half-resolution optical flow above 1440p), 1 always full, 2 always half */
+void set_flow(int mode);
 enum class Shown
 {
     Nothing,   /* nothing presented (no picture yet, or not started) */

@@ -591,6 +591,7 @@ namespace ps5::framegen
 			u32 ubo[2];
 			u32 ubo_count;
 			bool interpolation;
+			bool finest_search = false; // PS5SX2 186 (set_half_res_flow)
 			// name -> resource, for each parity
 			std::vector<std::pair<const char*, res>> binds[2];
 		};
@@ -667,6 +668,7 @@ namespace ps5::framegen
 			search = &specs[n - (scale ? 3 : 2)];
 			filter = &specs[n - (scale ? 2 : 1)];
 			scale = scale ? &specs[n - 1] : nullptr;
+			search->finest_search = level == 0; // PS5SX2 186: set_half_res_flow skips it
 
 			for (u32 p = 0; p < 2; p++)
 			{
@@ -791,6 +793,7 @@ namespace ps5::framegen
 			d.groups[1] = s.groups[1];
 			d.groups[2] = s.groups[2];
 			d.interpolation = s.interpolation;
+			d.finest_search = s.finest_search;
 
 			for (u32 i = 0; i < s.ubo_count; i++)
 			{
@@ -1187,7 +1190,11 @@ namespace ps5::framegen
 			clear(m_scd_histogram);
 			clear(m_scd_previous_histogram);
 
-			for (const auto& set : m_luma) for (const image_t& i : set) clear(i);
+			// PS5SX2 187: the luma pyramids only with set_reset_clears_luma. Nothing reads what these clears leave: of_prepare_luma
+			// and of_luma_pyramid write every texel of this frame's set before a pass reads it, and the other set is read only by the
+			// search and the upscale, which store zero vectors and return before any luma load while FrameIndex() <= 1.
+			if (m_reset_clears_luma)
+				for (const auto& set : m_luma) for (const image_t& i : set) clear(i);
 			// m73b: the still history is kept: the HUD stays where it was across a cut, and a pixel that changes starts again
 			// m74: the quads' motions are not (they belong to the scene before)
 			clear(m_quad_motion);
@@ -1211,6 +1218,13 @@ namespace ps5::framegen
 		for (const dispatch_t& d : m_dispatches)
 		{
 			if (d.interpolation && reset)
+			{
+				continue;
+			}
+
+			// PS5SX2 186: level 1's upscale already wrote level 0's vectors where this search would have started from (the set the
+			// filter reads): without it they go through the filter as they are
+			if (d.finest_search && m_half_res_flow)
 			{
 				continue;
 			}
