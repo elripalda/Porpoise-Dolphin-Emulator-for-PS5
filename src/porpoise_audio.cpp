@@ -273,8 +273,12 @@ bool open()
     }
     /* 0xff: the system user; type 0: main output; param 2: s16 8ch surround,
      * falling back to param 1: s16 stereo if opening 8ch fails. */
+#ifdef PORPOISE_ANDROID
+    g->port = -1; /* a phone: stereo straight away, nothing to mix down */
+#else
     g->output_channels = 8;
     g->port = sceAudioOutOpen(0xff, 0, 0, grain, out_rate, format_s16_8ch);
+#endif
     if (g->port < 0)
     {
         ps5::debug::mark_value("audio: 8ch sceAudioOutOpen failed, falling back to stereo", g->port);

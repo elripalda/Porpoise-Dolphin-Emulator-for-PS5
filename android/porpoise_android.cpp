@@ -14,6 +14,8 @@
 #include <cstring>
 #include <dirent.h>
 #include <string>
+#include <thread>
+#include <atomic>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -165,43 +167,59 @@ bool unpack_files(const std::string &home)
         log("android: porpoise-files.txt is missing from the APK");
         return false;
     }
-    int count = 0, failed = 0;
+    std::vector<std::string> files;
     char *save = nullptr;
     for (char *line = strtok_r(list, "\n", &save); line; line = strtok_r(nullptr, "\n", &save))
     {
         std::string rel = line;
         while (!rel.empty() && (rel.back() == '\r' || rel.back() == ' '))
             rel.pop_back();
-        if (rel.empty())
-            continue;
-        std::size_t size = 0;
-        void *data = SDL_LoadFile(("files/" + rel).c_str(), &size);
-        if (!data)
+        if (!rel.empty())
+            files.push_back(std::move(rel));
+    }
+    /* Several at a time: thousands of small files, so the storage, not the
+     * reading, is what's slow; 4 workers each take every 4th file. */
+    std::atomic<int> count{0}, failed{0};
+    auto work = [&](std::size_t first, std::size_t step) {
+        for (std::size_t i = first; i < files.size(); i += step)
         {
-            ++failed;
-            continue;
-        }
-        const std::string out = home + rel;
-        const std::size_t slash = out.rfind('/');
-        if (slash != std::string::npos)
-            make_dirs(out.substr(0, slash));
-        const std::string tmp = out + ".part";
-        if (std::FILE *f = std::fopen(tmp.c_str(), "wb"))
-        {
-            const bool ok = std::fwrite(data, 1, size, f) == size;
-            std::fclose(f);
-            if (ok && std::rename(tmp.c_str(), out.c_str()) == 0)
-                ++count;
+            const std::string &rel = files[i];
+            std::size_t size = 0;
+            void *data = SDL_LoadFile(("files/" + rel).c_str(), &size);
+            if (!data)
+            {
+                ++failed;
+                continue;
+            }
+            const std::string out = home + rel;
+            const std::size_t slash = out.rfind('/');
+            if (slash != std::string::npos)
+                make_dirs(out.substr(0, slash));
+            const std::string tmp = out + ".part";
+            if (std::FILE *f = std::fopen(tmp.c_str(), "wb"))
+            {
+                const bool ok = std::fwrite(data, 1, size, f) == size;
+                std::fclose(f);
+                if (ok && std::rename(tmp.c_str(), out.c_str()) == 0)
+                    ++count;
+                else
+                    ++failed;
+            }
             else
                 ++failed;
+            SDL_free(data);
         }
-        else
-            ++failed;
-        SDL_free(data);
-    }
+    };
+    constexpr std::size_t kWorkers = 4;
+    std::vector<std::thread> workers;
+    for (std::size_t w = 1; w < kWorkers; ++w)
+        workers.emplace_back(work, w, kWorkers);
+    work(0, kWorkers);
+    for (std::thread &t : workers)
+        t.join();
     SDL_free(list);
     char line[128];
-    std::snprintf(line, sizeof line, "android: unpacked %d files (%d failed)", count, failed);
+    std::snprintf(line, sizeof line, "android: unpacked %d files (%d failed)", count.load(), failed.load());
     log(line);
     if (failed == 0)
         if (std::FILE *f = std::fopen(stamp_path.c_str(), "w"))

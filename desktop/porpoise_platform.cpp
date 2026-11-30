@@ -951,7 +951,14 @@ extern "C"
             return 0;
         const int bytes = int(p.grain) * p.channels * 2;
         SDL_PutAudioStreamData(p.stream, data, bytes);
-        while (SDL_GetAudioStreamQueued(p.stream) > 2 * bytes)
+#ifdef PORPOISE_ANDROID
+        /* Phones wake the audio thread late now and then: keep ~40 ms queued
+         * so a late wake doesn't run the device dry (the crackle). */
+        const int keep = 8 * bytes;
+#else
+        const int keep = 2 * bytes;
+#endif
+        while (SDL_GetAudioStreamQueued(p.stream) > keep)
             SDL_DelayNS(500000);
         return 0;
     }
