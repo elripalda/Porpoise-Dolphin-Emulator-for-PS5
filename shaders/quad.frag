@@ -5,7 +5,8 @@
  * params: x filter (0 smooth, 1 sharp, 2 sharpen (CAS), 3 CRT, 4 arcade CRT,
  *           5 VHS, 6 soft VHS, 7 8-bit, 8 pocket LCD, 9 scanlines, 10 shadow
  *           mask, 11 LCD, 12 FSR 1, 13 16-bit, 14 NTSC composite, 15 aperture
- *           grille, 16 smooth edges (4.0)),
+ *           grille, 16 smooth edges (4.0), 17 smooth edges + sharpen,
+ *           18 FSR 1 + smooth edges (5.0)),
  *         y strength 0..1, z time in seconds, w colour filter (0 off,
  *         1 red-weak, 2 green-weak, 3 blue-weak, 4 greyscale: Accessibility).
  * size:   x, y the picture's texture size in texels; z, w its size on screen
@@ -431,6 +432,41 @@ vec3 smooth_edges(vec2 uv, float amount)
     return mix(m, aa, mix(0.6, 1.0, amount));
 }
 
+/* 5.0: Smooth Edges + Sharpen. The edge smoother where the picture has an
+ * edge; CAS's sharpening everywhere else, so textures stay crisp. */
+vec3 smooth_and_sharpen(vec2 uv, float amount)
+{
+    vec3 m = sample_rgb(uv);
+    vec3 aa = smooth_edges(uv, amount);
+    vec3 sharp = sharpen(uv, amount);
+    float edge = clamp(length(aa - m) * 8.0, 0.0, 1.0);
+    return clamp(mix(sharp, aa, edge), 0.0, 1.0);
+}
+
+/* 5.0: FSR 1 + Smooth Edges: FSR 1's upscale, then an edge pass over it in
+ * screen pixels. EASU is run again at the four neighbours, which costs about
+ * five FSR passes; still well under a millisecond at 4K on the PS5. */
+vec3 fsr_then_smooth(vec2 uv, float amount)
+{
+    if (!(p.size.z > p.size.x * 1.01 || p.size.w > p.size.y * 1.01))
+        return smooth_edges(uv, amount);
+    vec2 sp = 1.0 / max(p.size.zw, vec2(1.0));
+    vec3 m = fsr_easu(uv);
+    vec3 n = fsr_easu(uv + vec2(0.0, -sp.y));
+    vec3 s = fsr_easu(uv + vec2(0.0, sp.y));
+    vec3 e = fsr_easu(uv + vec2(sp.x, 0.0));
+    vec3 w = fsr_easu(uv + vec2(-sp.x, 0.0));
+    float lm = luma(m), ln = luma(n), ls = luma(s), le = luma(e), lw = luma(w);
+    float lo = min(lm, min(min(ln, ls), min(le, lw)));
+    float hi = max(lm, max(max(ln, ls), max(le, lw)));
+    if (hi - lo < max(0.0312, hi * 0.125))
+        return m;
+    /* Blend across the stronger gradient, as an edge smoother does. */
+    float gx = abs(le - lw), gy = abs(ln - ls);
+    vec3 across = gx > gy ? 0.5 * (e + w) : 0.5 * (n + s);
+    return mix(m, 0.5 * (m + across), mix(0.5, 0.9, amount));
+}
+
 /* Saturation, contrast and warmth (Enhancements > Color). */
 vec3 adjust(vec3 col)
 {
@@ -487,6 +523,10 @@ void main()
         col = aperture_grille(uv, amount);
     else if (filter_id == 16)
         col = smooth_edges(uv, amount);
+    else if (filter_id == 17)
+        col = smooth_and_sharpen(uv, amount);
+    else if (filter_id == 18)
+        col = fsr_then_smooth(uv, amount);
     else if (filter_id == 12)
     {
         /* Only when the picture is scaled up; then sharpened lightly by the

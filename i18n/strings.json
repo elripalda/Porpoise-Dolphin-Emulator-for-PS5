@@ -9646,5 +9646,17 @@
  {
   "en": "Settings that run this game best on PS5 Pro, as tested.",
   "section": "5.0"
+ },
+ {
+  "en": "Smooth Edges + Sharpen",
+  "section": "5.0"
+ },
+ {
+  "en": "FSR 1 + Smooth Edges",
+  "section": "5.0"
+ },
+ {
+  "en": "The two together: Smooth Edges + Sharpen smooths jagged edges and keeps textures crisp; FSR 1 + Smooth Edges smooths the edges after FSR 1 brings the picture up to the TV's resolution.",
+  "section": "5.0"
  }
 ]

@@ -54,7 +54,7 @@ const Field kFields[] = {
     {"texture_filter", &Settings::texture_filter, nullptr, 0, 2},
     {"antialiasing", &Settings::antialiasing, nullptr, 0, 6},
     {"resampling", &Settings::resampling, nullptr, 0, 6},
-    {"screen_filter", &Settings::screen_filter, nullptr, 0, 16},
+    {"screen_filter", &Settings::screen_filter, nullptr, 0, 18},
     {"filter_strength", &Settings::filter_strength, nullptr, 1, 10},
     {"bloom", &Settings::bloom, nullptr, 0, 3},
     {"color_saturation", &Settings::color_saturation, nullptr, 0, 10},

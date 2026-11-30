@@ -685,12 +685,16 @@ void App::add_game_rows(Settings &t, bool per_game)
            "TV's shadow mask, an aperture grille, or a sharp LCD.",
            &t.screen_filter, 0,
            {"Smooth", "Sharp", "Sharpen (CAS)", "CRT", "Arcade CRT", "VHS", "Soft VHS", "8-Bit", "Pocket", "Scanlines",
-            "Shadow Mask", "LCD", "FSR 1", "16-Bit", "NTSC Composite", "Aperture Grille", "Smooth Edges (FXAA)"});
+            "Shadow Mask", "LCD", "FSR 1", "16-Bit", "NTSC Composite", "Aperture Grille", "Smooth Edges (FXAA)",
+            "Smooth Edges + Sharpen", "FSR 1 + Smooth Edges"});
     rows_.back().help += " " + tr("FSR 1: AMD's upscaler brings the game's picture up to the TV's resolution with "
                                   "clean edges; Filter Strength sets its sharpening. Best with an internal resolution "
                                   "below the output's.") +
                             " " + tr("Smooth Edges (FXAA): softens jagged edges at almost no cost, for when Anti-Aliasing "
-                                     "slows a game down.");
+                                     "slows a game down.") +
+                            " " + tr("The two together: Smooth Edges + Sharpen smooths jagged edges and keeps textures "
+                                     "crisp; FSR 1 + Smooth Edges smooths the edges after FSR 1 brings the picture up "
+                                     "to the TV's resolution.");
     choice("filter_strength", "Filter Strength", "How strong the screen filter is.", &t.filter_strength, 1,
            {"10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"});
     choice("bloom", "Extra Bloom", "A soft glow around the brightest parts of the picture, on top of the game's own.",

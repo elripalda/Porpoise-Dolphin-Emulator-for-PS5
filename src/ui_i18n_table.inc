@@ -2486,4 +2486,7 @@
 {"PS5 Pro", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Which PS5 this is. On a PS5 Pro, Auto Boost uses a game's PS5 Pro picks where it has them: usually a higher internal resolution, since the Pro's GPU has room for it.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Settings that run this game best on PS5 Pro, as tested.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Smooth Edges + Sharpen", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"FSR 1 + Smooth Edges", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"The two together: Smooth Edges + Sharpen smooths jagged edges and keeps textures crisp; FSR 1 + Smooth Edges smooths the edges after FSR 1 brings the picture up to the TV's resolution.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 /* clang-format on */
