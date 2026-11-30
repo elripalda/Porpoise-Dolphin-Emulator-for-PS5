@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.0 Beta 3 — test build
+
+- **Dynamic Resolution** (Settings > Video, and the in-game menu): while the
+  graphics hold a game below full speed, the internal resolution steps down a
+  notch, and back up once there's room. A game slowed by its own work, not
+  the graphics, is left alone.
+- **Shared shader lists**: each game's list of shaders is downloaded with the
+  covers and added to the game's own at its start, so games stutter less the
+  first time. Share Shader Lists (Settings > About) copies yours to a USB
+  drive to send in.
+- **Compatibility list**: how a game runs on PS5 shows at the top of its Auto
+  Boost, from data/compat.ini (downloaded daily); docs/compatibility.md is
+  made from the same file.
+- **Import Lossless.dll from USB** (Settings > Video, with Lossless Scaling
+  frame generation picked): no more FTP to /data/porpoise/lossless.
+- **GameCube controller adapter** (Nintendo's, or a Mayflash in Wii U mode):
+  four real GameCube controllers on players 1 to 4, with rumble (#41).
+- **Surround sound**: Dolby Pro Logic II 5.1 (Settings > Audio) (#43, from
+  DaniTG).
+- **Swedish** (#34, from yeager).
+- **Covers download again** when the console's own web access fails: the
+  cover site is reached by its address directly (#44).
+- **No more crash loop after an update**: if games stop twice before their
+  first picture, the shared shader cache is set aside and you're told (#33).
+
 ## 5.0 Beta 2 — test build
 
 - **SMAA**, the real thing (Settings > Video, and the in-game menu): Jorge

@@ -9786,5 +9786,125 @@
  {
   "en": "Decodes 5.1 Dolby Pro Logic II surround sound. On Wii, changing this from Off takes effect on the next start; some Nintendo games also need Accurate Audio.",
   "section": "Surround Sound"
+ },
+ {
+  "en": "Games stopped twice before starting: Porpoise set its shared shader cache aside.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Display",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "120 Hz",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "60 Hz",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Import Lossless.dll from USB",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Copies Lossless.dll from a USB drive (its top folder, or a Lossless Scaling folder on it) to /data/porpoise/lossless. Copy it onto the drive from your own Lossless Scaling's folder on PC (Steam: right-click Lossless Scaling, Manage, Browse local files).",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Compatibility",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Perfect",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Playable",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Has Issues",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Doesn't Work",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Last checked on Porpoise {version}.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "GitHub issue #{n}.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "From Porpoise's compatibility list.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Plug in a USB drive and try again.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Shader lists copied",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "No shader lists yet",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "{n} games' shader lists are in Porpoise Shader Lists on the USB drive. Share the folder on the Discord or in a GitHub issue.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Play a game for a while first: its list grows as it meets new shaders.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Lossless.dll isn't on a USB drive",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Copy Lossless.dll from your own Lossless Scaling's folder on PC to the top of a USB drive, plug it in, and try again.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Lossless.dll imported",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Lossless.dll couldn't be copied",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Lossless Scaling frame generation can be used from the next game you start.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Check that /data has room, and try again.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Dynamic Resolution",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "When the game slows down because of the graphics, the internal resolution steps down a notch, and back up once there's room again. A game held back by its own work (not the graphics) is left as it is.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Share Shader Lists",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Copies every game's shader list to a USB drive (Porpoise Shader Lists). Shared on the Discord or GitHub, they're added to the lists Porpoise downloads, so games stop stuttering the first time for everyone. They hold no saves or personal data.",
+  "section": "5.0 Beta 3"
+ },
+ {
+  "en": "Copy…",
+  "section": "5.0 Beta 3"
  }
 ]
