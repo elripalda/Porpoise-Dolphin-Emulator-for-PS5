@@ -67,22 +67,6 @@ public class PorpoiseActivity extends SDLActivity {
             super(c);
         }
 
-        @Override
-        protected void onSizeChanged(int w, int h, int ow, int oh) {
-            super.onSizeChanged(w, h, ow, oh);
-            int shortSide = Math.min(w, h);
-            if (w > 0 && h > 0 && shortSide > 1080) {
-                float k = 1080f / shortSide;
-                int bw = Math.round(w * k) & ~1, bh = Math.round(h * k) & ~1;
-                mSx = bw / (float) w;
-                mSy = bh / (float) h;
-                getHolder().setFixedSize(bw, bh);
-            } else {
-                mSx = mSy = 1f;
-                getHolder().setSizeFromLayout();
-            }
-        }
-
         /* The surface says it draws at the screen's fastest rate, so Android
          * keeps the screen there (a phone otherwise drops a game to 60 Hz). */
         @Override

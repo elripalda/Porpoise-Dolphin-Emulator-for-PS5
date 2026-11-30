@@ -897,7 +897,14 @@ bool present_frame(const float clear[3], Draw draw, Before before, void *before_
     clock_gettime(CLOCK_MONOTONIC, &wait_end);
     s.last_wait_ns = (wait_end.tv_sec - wait_start.tv_sec) * 1000000000LL + (wait_end.tv_nsec - wait_start.tv_nsec);
 #ifdef PORPOISE_DESKTOP
+    /* Android answers SUBOPTIMAL on every frame of a rotated screen (the
+     * compositor turns the picture itself): that is no reason to rebuild, and
+     * rebuilding on it made a new swapchain each frame (test 5 on an S24+). */
+#ifdef __ANDROID__
+    if (acquired == VK_ERROR_OUT_OF_DATE_KHR || acquired == VK_ERROR_SURFACE_LOST_KHR)
+#else
     if (acquired == VK_ERROR_OUT_OF_DATE_KHR || acquired == VK_SUBOPTIMAL_KHR || acquired == VK_ERROR_SURFACE_LOST_KHR)
+#endif
         g_swapchain_stale = true;
 #ifdef __ANDROID__
     if (acquired == VK_ERROR_SURFACE_LOST_KHR)
@@ -1030,8 +1037,12 @@ bool present_frame(const float clear[3], Draw draw, Before before, void *before_
         }
 #ifdef PORPOISE_DESKTOP
         const VkResult presented = vkQueuePresentKHR(s.queue, &present_info);
+#ifdef __ANDROID__
+        if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_ERROR_SURFACE_LOST_KHR)
+#else
         if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR ||
             presented == VK_ERROR_SURFACE_LOST_KHR)
+#endif
             g_swapchain_stale = true;
 #ifdef __ANDROID__
         if (presented == VK_ERROR_SURFACE_LOST_KHR)

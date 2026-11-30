@@ -65,6 +65,7 @@
             android:label="Porpoise"
             android:process=":engine"
             android:launchMode="standard"
+            android:screenOrientation="sensorLandscape"
             android:resizeableActivity="true"
             android:configChanges="layoutDirection|locale|fontScale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:preferMinimalPostProcessing="true"
