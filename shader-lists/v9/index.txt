@@ -1,0 +1,2 @@
+# Porpoise's shared shader lists (Dolphin's per-game .uidcache, version 9).
+# One line a game: <game ID> <size in bytes>. Written by tools/merge-shader-lists.py.
