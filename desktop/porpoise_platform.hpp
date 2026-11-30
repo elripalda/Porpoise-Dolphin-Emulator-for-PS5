@@ -52,6 +52,21 @@ bool take_surface_lost();
 int pad_style();
 /* The launcher's 16:9 area in the window, in pixels: x, y, width, height. */
 void design_area(float &x, float &y, float &w, float &h);
+/* Every finger in window pixels. */
+std::vector<std::pair<float, float>> fingers_px();
+/* The window's size in pixels. */
+void window_px(float &w, float &h);
+/* Where things go in a game, in window pixels. The game's picture fits in
+ * game_area; the touch controls lie over controls_area. On a tall screen
+ * (portrait, a foldable's inner screen, a tablet held upright) with the
+ * controls showing, the game sits on top and the controls get the space
+ * below it; otherwise both are the whole window. */
+struct Area
+{
+    float x = 0, y = 0, w = 0, h = 0;
+};
+Area game_area();
+Area controls_area();
 /* For the folder browser: the computer's drives ("C:/") and the player's own
  * folders (Downloads, Documents, Desktop), as label and path. */
 std::vector<std::string> drives();

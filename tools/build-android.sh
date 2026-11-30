@@ -175,6 +175,9 @@ banner = glow_bg(640, 360)
 logo = svg("porpoise-logo.svg", 420)
 banner.alpha_composite(logo, ((640 - logo.width) // 2, (360 - logo.height) // 2))
 banner.save(os.path.join(res, "drawable-xhdpi", "banner.png"))
+# The app's logo (white, for the dark UI): one big copy, scaled down by Android.
+os.makedirs(os.path.join(res, "drawable-nodpi"), exist_ok=True)
+svg("porpoise-logo.svg", 900).save(os.path.join(res, "drawable-nodpi", "porpoise_logo.png"))
 PY
 mkdir -p "$res/mipmap-anydpi-v26"
 cat > "$res/mipmap-anydpi-v26/ic_launcher.xml" <<'XML'

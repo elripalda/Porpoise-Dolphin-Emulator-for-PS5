@@ -425,6 +425,33 @@ void frame_time(long long ns)
         e->ExceptionClear();
 }
 
+void init_classes(void *jni_env)
+{
+    JNIEnv *e = static_cast<JNIEnv *>(jni_env);
+    if (!e)
+        return;
+    if (!g_activity)
+        g_activity = find(e, "dev/ripalda/porpoise/PorpoiseActivity");
+    if (!g_net)
+        g_net = find(e, "dev/ripalda/porpoise/PorpoiseNet");
+}
+
+void finish_engine()
+{
+    JNIEnv *e = env();
+    if (!e || !g_activity)
+        return;
+    jmethodID m = e->GetStaticMethodID(g_activity, "finishEngine", "()V");
+    if (!m)
+    {
+        e->ExceptionClear();
+        return;
+    }
+    e->CallStaticVoidMethod(g_activity, m);
+    if (e->ExceptionCheck())
+        e->ExceptionClear();
+}
+
 void *net_class()
 {
     return g_net;

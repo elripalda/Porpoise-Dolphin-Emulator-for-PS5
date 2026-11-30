@@ -1829,8 +1829,17 @@ void Gfx::begin(unsigned slot, float target_w, float target_h, float time, float
 
 void Gfx::to_clip(const Corner &c, float out[4]) const
 {
-    out[0] = (c.x / kDesignW * 2.0f - 1.0f) * c.w;
-    out[1] = (c.y / kDesignH * 2.0f - 1.0f) * c.w;
+    if (win_w_ > 0 && win_h_ > 0)
+    {
+        /* The design area inside a larger frame (set_window). */
+        out[0] = ((origin_x_ + c.x / kDesignW * target_w_) / win_w_ * 2.0f - 1.0f) * c.w;
+        out[1] = ((origin_y_ + c.y / kDesignH * target_h_) / win_h_ * 2.0f - 1.0f) * c.w;
+    }
+    else
+    {
+        out[0] = (c.x / kDesignW * 2.0f - 1.0f) * c.w;
+        out[1] = (c.y / kDesignH * 2.0f - 1.0f) * c.w;
+    }
     out[2] = 0.0f;
     out[3] = c.w;
 }
@@ -1865,8 +1874,8 @@ void Gfx::push(Texture *t, const Vertex v[4])
         Vertex &o = vertices_.back();
         o.pos[0] *= scale; /* clip space: about the middle of the screen */
         o.pos[1] *= scale;
-        o.pos[0] += layer_dx_ * 2.0f / kDesignW * o.pos[3];
-        o.pos[1] += dy * 2.0f / kDesignH * o.pos[3];
+        o.pos[0] += layer_dx_ * 2.0f / kDesignW * (target_w_ / window_w()) * o.pos[3];
+        o.pos[1] += dy * 2.0f / kDesignH * (target_h_ / window_h()) * o.pos[3];
         if (int(o.p0[0] + 0.5f) == K_GLASS)
             o.p2[3] *= fade;
         else if (kind == K_PANEL)
@@ -2589,8 +2598,15 @@ void Gfx::record(VkCommandBuffer cmd, int slot)
      * another present of the same frame reads stay as they are. */
     const unsigned at = slot >= 0 && unsigned(slot) < std::max<unsigned>(init_.slots, 1) ? unsigned(slot) : slot_;
     std::memcpy(vmaps_[at], vertices_.data(), vertices_.size() * sizeof(Vertex));
+    const bool framed = win_w_ > 0 && win_h_ > 0;
     VkViewport viewport{origin_x_, origin_y_, target_w_, target_h_, 0, 1};
     VkRect2D scissor{{std::int32_t(origin_x_), std::int32_t(origin_y_)}, {std::uint32_t(target_w_), std::uint32_t(target_h_)}};
+    if (framed)
+    {
+        /* The whole frame: to_clip places the design area inside it. */
+        viewport = {0, 0, win_w_, win_h_, 0, 1};
+        scissor = {{0, 0}, {std::uint32_t(win_w_), std::uint32_t(win_h_)}};
+    }
     vkCmdSetViewport_(cmd, 0, 1, &viewport);
     vkCmdSetScissor_(cmd, 0, 1, &scissor);
     vkCmdBindPipeline_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);

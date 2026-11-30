@@ -1774,15 +1774,22 @@ Push core_quad(unsigned width, unsigned height, float aspect, int filter, float 
     const float keep_w = 1.0f - g_crop[0] - g_crop[2], keep_h = 1.0f - g_crop[1] - g_crop[3];
     if (keep_w > 0.5f && keep_h > 0.5f)
         aspect *= keep_w / keep_h;
-    /* Aspect-fit into the screen, centred. */
+    /* Aspect-fit into the screen, centred (Android: into the game's area,
+     * the top of a tall screen when the touch controls take the rest). */
     const float sw = float(s.extent.width), sh = float(s.extent.height);
-    float w = sw, h = sw / aspect;
-    if (h > sh)
+#ifdef PORPOISE_ANDROID
+    const porpoise::platform::Area area = porpoise::platform::game_area();
+    const float ax = area.x, ay = area.y, aw = std::min(area.w, sw), ah = std::min(area.h, sh);
+#else
+    const float ax = 0, ay = 0, aw = sw, ah = sh;
+#endif
+    float w = aw, h = aw / aspect;
+    if (h > ah)
     {
-        h = sh;
-        w = sh * aspect;
+        h = ah;
+        w = ah * aspect;
     }
-    const float x0 = (sw - w) * 0.5f, y0 = (sh - h) * 0.5f;
+    const float x0 = ax + (aw - w) * 0.5f, y0 = ay + (ah - h) * 0.5f;
     Push quad{};
     quad.rect[0] = x0 / sw * 2.0f - 1.0f;
     quad.rect[1] = y0 / sh * 2.0f - 1.0f;

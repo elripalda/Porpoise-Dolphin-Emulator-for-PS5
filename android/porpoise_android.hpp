@@ -31,4 +31,8 @@ void performance_threads(const std::vector<int> &tids, long long target_ns);
 void frame_time(long long ns);
 /* The class objects the JNI calls need, found on the main thread. */
 void *net_class();
+/* The same, from a Java thread of the app's own process (no SDL there). */
+void init_classes(void *jni_env);
+/* The engine is done: its activity closes (back to the app), then the process ends. */
+void finish_engine();
 } // namespace porpoise::android

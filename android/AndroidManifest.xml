@@ -32,6 +32,7 @@
         android:isGame="true"
         android:appCategory="game"
         android:theme="@style/PorpoiseTheme"
+        android:resizeableActivity="true"
         android:extractNativeLibs="true"
         android:requestLegacyExternalStorage="true"
         android:largeHeap="true"
@@ -39,20 +40,35 @@
 
         <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />
 
-        <activity android:name="dev.ripalda.porpoise.PorpoiseActivity"
+        <!-- The app: library, game pages, Settings, Console Mode. Resizes for
+             tablets, foldables, split screen and DeX windows. -->
+        <activity android:name="dev.ripalda.porpoise.app.LauncherActivity"
             android:label="Porpoise"
-            android:alwaysRetainTaskState="true"
+            android:theme="@style/PorpoiseAppTheme"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
-            android:resizeableActivity="false"
-            android:configChanges="layoutDirection|locale|fontScale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
-            android:preferMinimalPostProcessing="true"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <layout android:minWidth="360dp" android:minHeight="320dp" />
+        </activity>
+
+        <!-- The engine: a game, in its own process (a fresh emulator each
+             time, and the app stays as it was). Started only by the app. -->
+        <activity android:name="dev.ripalda.porpoise.PorpoiseActivity"
+            android:label="Porpoise"
+            android:process=":engine"
+            android:launchMode="standard"
+            android:resizeableActivity="true"
+            android:configChanges="layoutDirection|locale|fontScale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:preferMinimalPostProcessing="true"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>

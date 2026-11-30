@@ -9,6 +9,18 @@
         <item name="android:colorAccent">@color/porpoise_blue</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+    <!-- The app: a phone app's window (status bar shown, see-through). -->
+    <style name="PorpoiseAppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/porpoise_night</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/porpoise_blue</item>
+        <item name="android:colorControlActivated">@color/porpoise_blue</item>
+        <item name="android:textColorHighlight">#6645D5FF</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
     <style name="PorpoiseDialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
         <item name="android:colorAccent">@color/porpoise_blue</item>
     </style>

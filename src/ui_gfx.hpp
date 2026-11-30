@@ -225,6 +225,20 @@ public:
         origin_x_ = x;
         origin_y_ = y;
     }
+    /* The whole frame's size, when the design area is only part of it: what
+     * is drawn outside the design area (design x < 0 or > 1920: the touch
+     * controls at a wide phone's edges) still shows. 0: the design area's. */
+    void set_window(float w, float h)
+    {
+        win_w_ = w;
+        win_h_ = h;
+    }
+    float origin_x() const { return origin_x_; }
+    float origin_y() const { return origin_y_; }
+    float target_w() const { return target_w_; }
+    float target_h() const { return target_h_; }
+    float window_w() const { return win_w_ > 0 ? win_w_ : target_w_; }
+    float window_h() const { return win_h_ > 0 ? win_h_ : target_h_; }
     /* Into the present's own slot when given (3.1: frame generation can
      * present twice for one frame of the menus, each its own buffer). */
     void record(VkCommandBuffer cmd, int slot = -1);
@@ -474,6 +488,7 @@ private:
 
     unsigned slot_ = 0;
     float target_w_ = 1920, target_h_ = 1080;
+    float win_w_ = 0, win_h_ = 0;
     float origin_x_ = 0, origin_y_ = 0; /* where the design area starts in the frame (Android: wider screens) */
     float time_ = 0, dim_ = 0;
     float text_boost_ = 0;

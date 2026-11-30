@@ -31,10 +31,10 @@ struct Output
     int left_x = 128, left_y = 128, right_x = 128, right_y = 128; /* 0..255, 128 the middle */
     int left_trigger = 0, right_trigger = 0;
     bool touch = false;   /* a finger on the game: the touch pad */
-    float touch_x = 0, touch_y = 0; /* design space */
+    float touch_x = 0, touch_y = 0; /* on the game: 0..1920 by 0..1080 */
     bool any = false;     /* a finger is on a control */
 };
-/* From the fingers (design space) this frame. */
+/* From the fingers (window pixels) this frame. */
 Output read(const std::vector<std::pair<float, float>> &fingers);
 /* A controller was used: the controls hide until the screen is touched. */
 void controller_used();

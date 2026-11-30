@@ -538,6 +538,9 @@ void begin_ui_frame(float dim)
     float ax = 0, ay = 0, aw = 0, ah = 0;
     porpoise::platform::design_area(ax, ay, aw, ah);
     g_gfx.set_origin(ax, ay);
+    float ww = 0, wh = 0;
+    porpoise::platform::window_px(ww, wh);
+    g_gfx.set_window(ww, wh);
     g_gfx.begin(porpoise::vk::current_slot(), aw, ah, float(g_time), dim, g_settings.reduced_motion);
 #else
     g_gfx.begin(porpoise::vk::current_slot(), float(porpoise::vk::screen_width()),

@@ -1,7 +1,9 @@
-/* Porpoise for Android: the activity. SDL runs Porpoise's own launcher
- * (libmain.so) in it; this adds what only Android has: the storage question,
- * the display's fastest refresh rate, staying awake and immersive full screen,
- * the performance hints and the phone's vibration.
+/* Porpoise for Android: the engine's activity, in a process of its own. The
+ * app (app/LauncherActivity) starts it with a game; SDL runs Porpoise's
+ * engine (libmain.so) in it, and it closes back to the app when the game
+ * ends. This adds what only Android has: the display's fastest refresh rate,
+ * staying awake and immersive full screen, the performance hints and the
+ * phone's vibration.
  * Copyright (C) 2026 Ruben (Project Porpoise)
  * SPDX-License-Identifier: GPL-3.0-or-later */
 package dev.ripalda.porpoise;
@@ -39,9 +41,39 @@ public class PorpoiseActivity extends SDLActivity {
         return new String[] { "SDL3", "main" };
     }
 
+    /* The game and how to show it, for Porpoise's main(): --rom starts it
+     * straight away, and --exit-after-game comes back here when it ends. */
+    @Override
+    protected String[] getArguments() {
+        Intent i = getIntent();
+        String rom = i != null ? i.getStringExtra("rom") : null;
+        if (rom == null)
+            return new String[0];
+        String orientation = i.getStringExtra("orientation");
+        boolean touch = i.getBooleanExtra("touch", true);
+        return new String[] { "--rom", rom, "--exit-after-game",
+                              "--orientation=" + (orientation == null ? "landscape" : orientation),
+                              touch ? "--touch=on" : "--touch=off" };
+    }
+
+    /* The game ended (Porpoise's leave()): back to the app. */
+    public static void finishEngine() {
+        final PorpoiseActivity a = sInstance;
+        if (a != null)
+            a.runOnUiThread(a::finish);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         sInstance = this;
+        sStorageAnswered = true; /* the app asked already */
+        if (getIntent() == null || getIntent().getStringExtra("rom") == null) {
+            /* Opened without a game (an old shortcut): the app instead. */
+            super.onCreate(savedInstanceState);
+            startActivity(new Intent(this, dev.ripalda.porpoise.app.LauncherActivity.class));
+            finish();
+            return;
+        }
         super.onCreate(savedInstanceState);
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -50,7 +82,6 @@ public class PorpoiseActivity extends SDLActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         pickFastestRefresh();
         hideSystemBars();
-        askForStorage();
         if (Build.VERSION.SDK_INT >= 31)
             setSustainedPerformanceIfOffered();
     }

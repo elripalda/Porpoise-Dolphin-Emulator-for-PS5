@@ -415,7 +415,19 @@ bool init(int argc, char **argv)
 #ifdef __ANDROID__
     /* Android: the app's own folder is Porpoise's home (its files unpacked
      * there, the data folder linked in as data/). */
-    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    /* The app says which way the game may turn (--orientation=landscape,
+     * portrait or auto: auto lets a foldable or tablet held upright put the
+     * game on top and the controls below it). */
+    const char *orientations = "LandscapeLeft LandscapeRight";
+    for (int i = 1; i < argc; ++i)
+        if (argv[i] && std::strcmp(argv[i], "--orientation=auto") == 0)
+            orientations = "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown";
+        else if (argv[i] && std::strcmp(argv[i], "--orientation=portrait") == 0)
+            orientations = "Portrait";
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, orientations);
+    for (int i = 1; i < argc; ++i)
+        if (argv[i] && std::strcmp(argv[i], "--touch=off") == 0)
+            porpoise::touchctl::set_enabled(false); /* Settings > Controls > Touch Controls */
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
@@ -653,6 +665,61 @@ bool take_tap(float &x, float &y)
     return true;
 }
 
+std::vector<std::pair<float, float>> fingers_px()
+{
+    std::lock_guard<std::mutex> lock(g_touch_mutex);
+    std::vector<std::pair<float, float>> out;
+    for (const Finger &f : g_fingers)
+        out.emplace_back(f.x, f.y);
+    return out;
+}
+
+void window_px(float &w, float &h)
+{
+    int ww = 0, wh = 0;
+    if (g_window)
+        SDL_GetWindowSizeInPixels(g_window, &ww, &wh);
+    w = float(std::max(ww, 1));
+    h = float(std::max(wh, 1));
+}
+
+namespace
+{
+/* The split: the game on top when a 16:9 picture the window's width
+ * leaves a good band below it for the controls. */
+bool split_layout(float w, float h, float &game_h)
+{
+#ifdef __ANDROID__
+    game_h = std::floor(w * 9.0f / 16.0f);
+    const float rest = h - game_h;
+    return porpoise::touchctl::shown() && rest >= std::max(0.26f * h, 360.0f);
+#else
+    (void)w;
+    (void)h;
+    game_h = 0;
+    return false;
+#endif
+}
+} // namespace
+
+Area game_area()
+{
+    float w, h, gh;
+    window_px(w, h);
+    if (split_layout(w, h, gh))
+        return {0, 0, w, gh};
+    return {0, 0, w, h};
+}
+
+Area controls_area()
+{
+    float w, h, gh;
+    window_px(w, h);
+    if (split_layout(w, h, gh))
+        return {0, gh, w, h - gh};
+    return {0, 0, w, h};
+}
+
 std::vector<std::pair<float, float>> fingers()
 {
     std::lock_guard<std::mutex> lock(g_touch_mutex);
@@ -842,7 +909,7 @@ extern "C"
         {
             if (pad && (s.buttons != 0 || std::abs(int(s.left_x) - 128) > 40 || std::abs(int(s.left_y) - 128) > 40))
                 porpoise::touchctl::controller_used();
-            const porpoise::touchctl::Output t = porpoise::touchctl::read(porpoise::platform::fingers());
+            const porpoise::touchctl::Output t = porpoise::touchctl::read(porpoise::platform::fingers_px());
             s.buttons |= t.buttons;
             auto take = [](std::uint8_t &axis, int v) {
                 if (v != 128)
@@ -1008,6 +1075,12 @@ extern "C"
          * the window, the GPU and the controllers (a teardown with the
          * swapchain still alive can hang). */
         std::fflush(nullptr);
+#ifdef __ANDROID__
+        /* The engine's activity closes first, so Android shows the app again
+         * (and doesn't start a game the process just left). */
+        porpoise::android::finish_engine();
+        SDL_Delay(350);
+#endif
         std::_Exit(0);
     }
 
