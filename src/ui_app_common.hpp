@@ -20,7 +20,7 @@
 
 namespace porpoise::ui::look
 {
-constexpr const char *kVersion = "4.5";
+constexpr const char *kVersion = "5.0";
 constexpr int kBuild = 1; /* a release named "... (build N)" with a higher N is newer */
 constexpr int kVersionMajor = 4, kVersionMinor = 5, kVersionPatch = 0;
 /* 0 for a final release; its betas (1, 2...) come before it, and its alphas

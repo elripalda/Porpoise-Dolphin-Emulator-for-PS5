@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.0 — test build
+
+- **Real Wii Remotes** through a Mayflash DolphinBar, and a Controllers &
+  Accessories page (from CroCop86's fork).
+- **The Switch 2's GameCube controller**, by USB and by Bluetooth (CroCop86).
+- **Frame Generation Quality** (Auto, Best, Fast): Fast runs the optical flow
+  at half resolution, much cheaper at 4K; Auto picks it above 1440p. A cheaper
+  reset after a scene cut. Both from swordpdf's PS5SX2.
+- **VRR is found more reliably**: the measurement retries, and trusts the
+  120 Hz mode Porpoise opened when the TV's timing is uneven.
+- **Trigger Press Point** for L2 / R2 (#45): how far they go down before they
+  count as a press. Per game.
+- **Classic Controller L and R** follow the controls that play them (#42).
+- **Console: PS5 Pro** (Settings > Video): Auto Boost uses a game's PS5 Pro
+  picks where it has them.
+- **Two stacked screen filters**: Smooth Edges + Sharpen, and FSR 1 + Smooth
+  Edges.
+
 ## 4.5 — 2026-11-03
 
 The new Porpoise look (Light, Dark, OLED) with the side menu and the island;

@@ -1712,6 +1712,9 @@ void App::build_settings()
     info("Frame Generation", "swordpdf",
          "ps5-framegen by swordpdf, from PS5SX2 and RPCS3-PS5, with AMD FidelityFX FSR 3's optical flow (GPL v3; "
          "shaders MIT).");
+    info("Wii Remotes and Switch 2 Controller", "CroCop86",
+         "CroCop86's Porpoise fork brought real Wii Remotes through a Mayflash DolphinBar, the Controllers & "
+         "Accessories page, and the Switch 2's GameCube controller by USB and Bluetooth. github.com/CroCop86");
     info("Controller Art", "Zacksly",
          "PS5 Button Icons and Controls by Zacksly - zacksly.itch.io, @_Zacksly on Twitter. CC BY 3.0, adapted for "
          "Porpoise.");

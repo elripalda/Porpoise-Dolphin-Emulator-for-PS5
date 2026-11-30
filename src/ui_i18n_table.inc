@@ -2489,4 +2489,6 @@
 {"Smooth Edges + Sharpen", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"FSR 1 + Smooth Edges", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"The two together: Smooth Edges + Sharpen smooths jagged edges and keeps textures crisp; FSR 1 + Smooth Edges smooths the edges after FSR 1 brings the picture up to the TV's resolution.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Wii Remotes and Switch 2 Controller", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"CroCop86's Porpoise fork brought real Wii Remotes through a Mayflash DolphinBar, the Controllers & Accessories page, and the Switch 2's GameCube controller by USB and Bluetooth. github.com/CroCop86", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 /* clang-format on */
