@@ -434,6 +434,7 @@ bool present(const Run &run)
     };
     if (!cfg.on)
         return leave(State::Off);
+    porpoise::vk::fg::set_flow(cfg.flow); /* 5.0: before start, which sizes Lossless Scaling's flow by it */
     if (!g.tried)
     {
         g.tried = true;
@@ -446,7 +447,6 @@ bool present(const Run &run)
     if (!run.nominal)
         return leave(State::FastForward);
     porpoise::vk::fg::set_debug_view(cfg.debug_view);
-    porpoise::vk::fg::set_flow(cfg.flow);
     if (cfg.log)
         open_csv();
     else if (g.csv)

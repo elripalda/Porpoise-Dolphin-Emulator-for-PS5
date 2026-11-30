@@ -1193,9 +1193,13 @@ void apply_frame_gen()
         c.pacing = g_settings.fg_pacing;
         c.safety_net = g_settings.fg_safety;
         c.debug_view = g_settings.fg_debug_view;
-        c.flow = g_settings.fg_flow;
         c.log = g_settings.fg_log && g_settings.debug_logs;
     }
+    /* 5.0: the player's own settings (Settings > Video), not developer options. */
+    c.flow = g_settings.fg_flow;
+    if (g_settings.fg_method == 1)
+        c.multiplier = 2; /* Lossless Scaling's makes one frame between two */
+    porpoise::vk::set_lsfg(g_settings.fg_method == 1, g_data + "/lossless");
     porpoise::framegen::set_config(c);
     /* Refresh Rate: VRR: the TV has no steady refresh, so frame generation
      * gets a clock of Porpoise's own at the output's rate (119.88 when

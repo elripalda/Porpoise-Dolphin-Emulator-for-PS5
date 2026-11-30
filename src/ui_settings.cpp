@@ -84,6 +84,7 @@ const Field kFields[] = {
     {"fg_steady30", nullptr, &Settings::fg_steady30, 0, 1},
     {"fg_multiplier", &Settings::fg_multiplier, nullptr, 0, 2},
     {"fg_flow", &Settings::fg_flow, nullptr, 0, 2},
+    {"fg_method", &Settings::fg_method, nullptr, 0, 1},
     {"ps5_pro", &Settings::ps5_pro, nullptr, 0, 1},
     {"fg_pacing", &Settings::fg_pacing, nullptr, 0, 1},
     {"fg_safety", nullptr, &Settings::fg_safety, 0, 1},

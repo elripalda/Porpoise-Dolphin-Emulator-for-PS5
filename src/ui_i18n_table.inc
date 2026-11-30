@@ -2506,4 +2506,10 @@
 {"SMAA", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"SMAA Ultra", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Smooths jagged edges on the finished picture, far cleaner than Smooth Edges (FXAA) and much cheaper than MSAA or SSAA. Works with any Screen Filter and with Frame Generation. Ultra finds more edges for a little more work.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Frame Generation Method", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Porpoise", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Lossless Scaling (Beta)", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Porpoise: Porpoise's own frame generation (AMD FSR 3's optical flow). Lossless Scaling: the frame generation from Lossless Scaling on PC, ported by swordpdf. Copy Lossless.dll from your own Lossless Scaling folder (Steam) to /data/porpoise/lossless; nothing of Lossless Scaling comes with Porpoise. It makes one frame between two of the game's. Takes effect with the next game.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Starts with the next game.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"The GPU didn't take what Lossless Scaling needs: Porpoise's own frame generation is used.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 /* clang-format on */

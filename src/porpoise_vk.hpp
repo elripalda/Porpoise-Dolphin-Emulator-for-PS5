@@ -28,7 +28,13 @@ bool open_display();
 /* The device: through the core's negotiation interface when it has one
  * (Dolphin creates its own device with the features it needs), otherwise ours.
  * Then the swapchain and the presentation pipeline. */
-bool open_device(const retro_hw_render_context_negotiation_interface_vulkan *negotiation);
+bool open_device(const retro_hw_render_context_negotiation_interface_vulkan *negotiation,
+                 void (*set_device_chain)(void *head) = nullptr);
+/* 5.0: frame generation by Lossless Scaling (the player's own Lossless.dll in
+ * `folder`) instead of Porpoise's own; takes effect with the next device. */
+void set_lsfg(bool on, const std::string &folder);
+/* What happened to it on this device, for Settings (empty when it runs or isn't asked for). */
+std::string lsfg_status();
 /* The libretro hardware render interface handed to the core. */
 retro_hw_render_interface_vulkan *render_interface();
 

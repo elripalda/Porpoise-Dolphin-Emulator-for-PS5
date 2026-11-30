@@ -7214,7 +7214,7 @@ index 8df1a7e320..2892601cf7 100644
  class SWGfx : public SW::SWGfx
  {
 diff --git a/Source/Core/DolphinLibretro/Vulkan.cpp b/Source/Core/DolphinLibretro/Vulkan.cpp
-index bc463c7ceb..7f12cce1c4 100644
+index bc463c7ceb..174feb332c 100644
 --- a/Source/Core/DolphinLibretro/Vulkan.cpp
 +++ b/Source/Core/DolphinLibretro/Vulkan.cpp
 @@ -91,6 +91,7 @@ struct VkSwapchainKHR_T
@@ -7225,7 +7225,40 @@ index bc463c7ceb..7f12cce1c4 100644
  };
  static VkSwapchainKHR_T chain;
  
-@@ -272,6 +273,8 @@ vkCreateSwapchainKHR(VkDevice device, const VkSwapchainCreateInfoKHR* pCreateInf
+@@ -114,6 +115,15 @@ static void AddNameUnique(std::vector<const char*>& list, const char* value)
+ }
+ 
+ 
++// Porpoise 5.0: structures the frontend adds to the device's pNext chain (Lossless Scaling frame generation's
++// features: 16-bit floats, the Vulkan memory model), handed over before the device is made. The frontend owns them;
++// they go at the head of the chain, so nothing of Dolphin's own is written to.
++static VkBaseOutStructure* s_porpoise_device_chain = nullptr;
++extern "C" __attribute__((visibility("default"))) void porpoise_set_device_chain(void* head)
++{
++  s_porpoise_device_chain = static_cast<VkBaseOutStructure*>(head);
++}
++
+ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateDevice(VkPhysicalDevice physicalDevice,
+   const VkDeviceCreateInfo* pCreateInfo,
+   const VkAllocationCallbacks* pAllocator,
+@@ -210,6 +220,16 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateDevice(VkPhysicalDevice physicalDe
+ 
+   info.pEnabledFeatures = &enabled_features;
+ 
++  // Porpoise 5.0: the frontend's structures first, then whatever Dolphin chained.
++  if (s_porpoise_device_chain)
++  {
++    VkBaseOutStructure* tail = s_porpoise_device_chain;
++    while (tail->pNext)
++      tail = tail->pNext;
++    tail->pNext = const_cast<VkBaseOutStructure*>(static_cast<const VkBaseOutStructure*>(info.pNext));
++    info.pNext = s_porpoise_device_chain;
++  }
++
+   // Call through to the original
+   return vkCreateDevice_org(physicalDevice, &info, pAllocator, pDevice);
+ }
+@@ -272,6 +292,8 @@ vkCreateSwapchainKHR(VkDevice device, const VkSwapchainCreateInfoKHR* pCreateInf
      swapchain_mask >>= 1;
    }
    chain.images.resize(chain.count);
@@ -7234,7 +7267,7 @@ index bc463c7ceb..7f12cce1c4 100644
  
    for (uint32_t i = 0; i < chain.count; i++)
    {
-@@ -390,10 +393,13 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkQueuePresentKHR(VkQueue queue,
+@@ -390,10 +412,13 @@ static VKAPI_ATTR VkResult VKAPI_CALL vkQueuePresentKHR(VkQueue queue,
                      0, nullptr, vulkan->queue_index);
  #endif
    swapchain->condVar.notify_all();

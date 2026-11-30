@@ -64,6 +64,7 @@ without him. Details and licenses are under [PS5 platform](#ps5-platform).
 | [rcheevos](https://github.com/RetroAchievements/rcheevos) by [RetroAchievements](https://retroachievements.org) | The achievements runtime in Dolphin's RetroAchievements support, built into the PS5 core | MIT |
 | [ps5-framegen](https://github.com/Swordpdf/ps5-framegen) by **swordpdf** (from PS5SX2 and RPCS3-PS5), with AMD FidelityFX FSR 3's optical flow | Frame Generation (beta): the in-between frames and when to show them (`src/ps5fg`) | GPL-3.0-or-later; shaders MIT |
 | [PS5SX2](https://github.com/Swordpdf/PS5SX2) by **swordpdf** | 5.0: half-resolution optical flow (Frame Generation Quality: Fast) and the cheaper reset, from its ps5_framegen | GPL-3.0-or-later |
+| [PS5SX2](https://github.com/Swordpdf/PS5SX2)'s Lossless Scaling frame generation by **swordpdf**, ported from the [Eden](https://git.eden-emu.dev) emulator (itself after [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk)) | 5.0: Frame Generation Method: Lossless Scaling (`src/lsfg`, `tests/lsfg`); the shaders come from the player's own Lossless.dll | GPL-3.0-or-later |
 | [CroCop86's Porpoise fork](https://github.com/CroCop86/Porpoise-Dolphin-Emulator-for-PS5) by **CroCop86** | 5.0: real Wii Remotes through a Mayflash DolphinBar (hidapi from the title, and its Dolphin patch), Controllers & Accessories, and the Switch 2's GameCube controller by USB and Bluetooth | GPL-3.0-or-later |
 
 Porpoise builds Dolphin from libretro/dolphin revision

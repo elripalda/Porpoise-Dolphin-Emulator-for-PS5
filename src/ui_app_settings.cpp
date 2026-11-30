@@ -601,6 +601,17 @@ void App::add_game_rows(Settings &t, bool per_game)
            "fills in the rest, for a steady 60. For games that swing between 30 and 60. The game still runs at full "
            "speed, but this doesn't make a slow game faster. Leave it off for games that hold 60.",
            &t.fg_steady30);
+    choice("fg_method", "Frame Generation Method",
+           "Porpoise: Porpoise's own frame generation (AMD FSR 3's optical flow). Lossless Scaling: the frame "
+           "generation from Lossless Scaling on PC, ported by swordpdf. Copy Lossless.dll from your own Lossless "
+           "Scaling folder (Steam) to /data/porpoise/lossless; nothing of Lossless Scaling comes with Porpoise. It "
+           "makes one frame between two of the game's. Takes effect with the next game.",
+           &t.fg_method, 0, {"Porpoise", "Lossless Scaling (Beta)"});
+    {
+        const std::string why = porpoise::vk::lsfg_status();
+        if (!why.empty() && t.fg_method == 1)
+            rows_.back().help += "  " + tr(why);
+    }
     choice("fg_flow", "Frame Generation Quality",
            "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which "
            "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.",

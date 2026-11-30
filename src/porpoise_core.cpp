@@ -1814,7 +1814,13 @@ Exit run_game(const char *game_path, const Paths &paths, const Hooks &hooks, con
     if (hooks.device_closing)
         hooks.device_closing(hooks.user);
     porpoise::vk::close_device();
-    if (!porpoise::vk::open_device(h.negotiation))
+    /* 5.0: the patched core takes extra device features (Lossless Scaling
+     * frame generation's) through porpoise_set_device_chain; an older core
+     * without it gets none. */
+    using SetDeviceChain = void (*)(void *);
+    const auto set_device_chain =
+        reinterpret_cast<SetDeviceChain>(ps5_core_dlsym(h.library, "porpoise_set_device_chain"));
+    if (!porpoise::vk::open_device(h.negotiation, set_device_chain))
     {
         fail(Failure::Graphics, "");
         porpoise::mic::close_all();

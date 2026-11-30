@@ -75,6 +75,7 @@ struct Settings
     bool frame_gen = false;
     bool fg_steady30 = false;
     int ps5_pro = 0;         /* 5.0: Settings > Video > Console: Auto Boost adds a game's PS5 Pro picks */
+    int fg_method = 0;       /* 5.0: Frame Generation Method: 0 Porpoise's own (FSR 3 optical flow), 1 Lossless Scaling (your Lossless.dll) */
     int fg_flow = 0;         /* 5.0: Frame Generation Quality: 0 auto (fast above 1440p), 1 best, 2 fast */
     int fg_multiplier = 0;   /* 0 2x, 1 3x, 2 4x */
     int fg_pacing = 0;       /* 0 steady frame rates only, 1 whenever there is room */
