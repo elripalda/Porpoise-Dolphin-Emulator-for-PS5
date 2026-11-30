@@ -9624,7 +9624,7 @@
   "section": "5.0"
  },
  {
-  "en": "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.",
+  "en": "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below; Best always on a PS5 Pro.",
   "section": "5.0"
  },
  {
@@ -9640,7 +9640,7 @@
   "section": "5.0"
  },
  {
-  "en": "Which PS5 this is. On a PS5 Pro, Auto Boost uses a game's PS5 Pro picks where it has them: usually a higher internal resolution, since the Pro's GPU has room for it.",
+  "en": "Which PS5 this is. On a PS5 Pro, Auto Boost uses a game's PS5 Pro picks where it has them: usually a higher internal resolution, since the Pro's GPU has room for it. Auto asks the console.",
   "section": "5.0"
  },
  {
@@ -9750,5 +9750,29 @@
  {
   "en": "The GPU didn't take what Lossless Scaling needs: Porpoise's own frame generation is used.",
   "section": "5.0"
+ },
+ {
+  "en": "Connected to the PS5",
+  "section": "5.0 Beta 2"
+ },
+ {
+  "en": "Waiting for it (PS5 or Move Management)",
+  "section": "5.0 Beta 2"
+ },
+ {
+  "en": "Pair the Move to the PS5 and press its PS button. Moves join in the order they turn on, Player 1's first.",
+  "section": "5.0 Beta 2"
+ },
+ {
+  "en": "Or use Move Management by REXCRAFT88: open its page on your phone (port 8095) and give the Move to this player.",
+  "section": "5.0 Beta 2"
+ },
+ {
+  "en": "This console didn't say which model it is.",
+  "section": "5.0 Beta 2"
+ },
+ {
+  "en": "This console: {model} ({kind}).",
+  "section": "5.0 Beta 2"
  }
 ]

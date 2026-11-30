@@ -1930,6 +1930,10 @@ bool copy_into(const std::string &dir, const std::string &to, bool top, std::vec
     if (!d)
         return false;
     bool ok = true;
+    /* 5.0 Beta 2 (issue #38): a source that can't be read (stat, the folder's
+     * listing, a file's bytes) stops the move, so the original and the pointer
+     * are kept, not treated as copied. */
+    errno = 0;
     while (dirent *e = readdir(d))
     {
         const std::string name = e->d_name;
@@ -1943,7 +1947,10 @@ bool copy_into(const std::string &dir, const std::string &to, bool top, std::vec
         const std::string src = dir + "/" + name, dst = to + "/" + name;
         struct stat st;
         if (stat(src.c_str(), &st) != 0)
-            continue;
+        {
+            ok = false;
+            break;
+        }
         if (S_ISDIR(st.st_mode))
         {
             if (!copy_into(src, dst, false, buf))
@@ -1964,7 +1971,10 @@ bool copy_into(const std::string &dir, const std::string &to, bool top, std::vec
         {
             const std::size_t n = std::fread(buf.data(), 1, buf.size(), in);
             if (n == 0)
+            {
+                file_ok = !std::ferror(in);
                 break;
+            }
             file_ok = std::fwrite(buf.data(), 1, n, out) == n;
             g_mover.done += (long long)n;
         }
@@ -1977,7 +1987,10 @@ bool copy_into(const std::string &dir, const std::string &to, bool top, std::vec
             ok = false;
             break;
         }
+        errno = 0;
     }
+    if (ok && errno != 0)
+        ok = false; /* the listing stopped on an error, not at its end */
     closedir(d);
     return ok;
 }

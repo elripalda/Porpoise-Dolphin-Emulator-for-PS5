@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.0 Beta 2 — test build
+
+- **SMAA**, the real thing (Settings > Video, and the in-game menu): Jorge
+  Jimenez's three-pass SMAA, in High or Ultra, on the game's picture before
+  the screen filters and frame generation.
+- **Lossless Scaling frame generation** (Frame Generation Method), ported
+  from swordpdf's PS5SX2 (by way of Eden). It reads the shaders from your own
+  Lossless.dll, copied to /data/porpoise/lossless; nothing of Lossless Scaling
+  ships with Porpoise. Porpoise's own frame generation stays the default.
+- **Up to four PlayStation Moves straight from the PS5**: players 2 to 4's
+  Moves are read the way player 1's is, no Move Management needed (it still
+  works as a fallback). Each player's ball gets its own color.
+- **PS5 Pro found on its own** (Settings > Video > Console: Auto). On a Pro,
+  Auto Boost uses the Pro picks and Frame Generation Quality's Auto stays on
+  Best at 4K.
+- **Frame Generation Quality now works outside developer mode** (in Beta 1 it
+  was only applied with developer mode on).
+- **Stability**: large zeroed allocations really are zeroed (#40); a NAND
+  import never writes over a save it couldn't set aside (#39); moving the data
+  folder stops, and keeps the original, when a file can't be read (#38).
+
 ## 5.0 Beta 1 — test build
 
 - **Real Wii Remotes** through a Mayflash DolphinBar, and a Controllers &

@@ -25,7 +25,7 @@ constexpr int kBuild = 1; /* a release named "... (build N)" with a higher N is 
 constexpr int kVersionMajor = 5, kVersionMinor = 0, kVersionPatch = 0;
 /* 0 for a final release; its betas (1, 2...) come before it, and its alphas
  * before those (-1000 + n: alpha 1 is -999), as porpoise::update reads tags. */
-constexpr int kVersionBeta = 1; /* 5.0 test build 1 (0: the release) */
+constexpr int kVersionBeta = 2; /* 5.0 test build 2 (0: the release) */
 /* A test build's tag: shown by the logo, and in a notice at the first start
  * of each such build. Release for neither. */
 enum class Channel

@@ -228,8 +228,14 @@ public:
             for (int n = 2; exists(aside) && n < 100; ++n)
                 aside = kept_root + path + "." + std::to_string(n);
             make_dirs(aside.substr(0, aside.rfind('/')));
-            if (!exists(aside) && std::rename(dest.c_str(), aside.c_str()) == 0)
-                ++p->kept;
+            /* 5.0 Beta 2 (issue #39): when it can't be set aside, it's left as
+             * it is, not written over. */
+            if (exists(aside) || std::rename(dest.c_str(), aside.c_str()) != 0)
+            {
+                ps5::debug::mark(("nand: couldn't set aside, kept as it is: " + path).c_str());
+                return false;
+            }
+            ++p->kept;
         }
         std::FILE *out = std::fopen(dest.c_str(), "wb");
         if (!out)
