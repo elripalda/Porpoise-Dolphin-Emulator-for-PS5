@@ -16,6 +16,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+
 public final class GameScreen extends Screen {
     private final Game mGame;
     private CoverView mCover;
@@ -124,6 +126,21 @@ public final class GameScreen extends Screen {
         lp.topMargin = Ui.dpi(c, 20);
         info.addView(buttons, lp);
 
+        /* Its own settings and cheats, and Big Picture Mode. */
+        LinearLayout more = new LinearLayout(c);
+        more.setGravity(Gravity.CENTER_VERTICAL);
+        more.addView(chip("Game Settings And Cheats", Icon.Kind.GEAR, () -> a.push(new SettingsScreen(a, mGame))),
+                     new LinearLayout.LayoutParams(-2, Ui.dpi(c, 44)));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, Ui.dpi(c, 44));
+        ml.leftMargin = Ui.dpi(c, 8);
+        more.addView(chip("Big Picture", Icon.Kind.CONSOLE, a::bigPicture), ml);
+        android.widget.HorizontalScrollView moreScroll = new android.widget.HorizontalScrollView(c);
+        moreScroll.setHorizontalScrollBarEnabled(false);
+        moreScroll.addView(more);
+        lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dpi(c, 10);
+        info.addView(moreScroll, lp);
+
         if (!mGame.synopsis.isEmpty()) {
             TextView syn = Ui.text(c, mGame.synopsis, 15, Ui.SOFT, Ui.regular());
             syn.setLineSpacing(0, 1.25f);
@@ -131,6 +148,9 @@ public final class GameScreen extends Screen {
             lp.topMargin = Ui.dpi(c, 22);
             info.addView(syn, lp);
         }
+
+        states(info);
+        shots(info);
 
         /* The details, in a glass card. */
         GridLayout grid = new GridLayout(c);
@@ -156,6 +176,132 @@ public final class GameScreen extends Screen {
         info.addView(path, lp);
         play.post(play::requestFocus);
         return root;
+    }
+
+    private TextView chip(String label, Icon.Kind icon, Runnable run) {
+        TextView b = Ui.button(a, label, false);
+        b.setTextSize(14);
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(sized(new Icon(icon, Ui.BLUE), 16), null, null, null);
+        b.setCompoundDrawablePadding(Ui.dpi(a, 8));
+        b.setPadding(Ui.dpi(a, 16), 0, Ui.dpi(a, 18), 0);
+        b.setOnClickListener(v -> {
+            a.tick();
+            run.run();
+        });
+        Ui.focusRing(b, 999);
+        return b;
+    }
+
+    private TextView heading(LinearLayout into, String text) {
+        TextView h = Ui.text(a, text, 18, Ui.TEXT, Ui.extra());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dpi(a, 24);
+        lp.bottomMargin = Ui.dpi(a, 10);
+        into.addView(h, lp);
+        return h;
+    }
+
+    /* ---- Save states: the three slots, each with its picture; a tap plays from there ---- */
+
+    private void states(LinearLayout into) {
+        File dir = new File(new File(AppFiles.data(a), "states"), mGame.key);
+        LinearLayout row = new LinearLayout(a);
+        boolean any = false;
+        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT);
+        for (int i = 1; i <= 3; ++i) {
+            final int slot = i;
+            File state = new File(dir, "slot" + i + ".state"), pic = new File(dir, "slot" + i + ".png");
+            boolean used = state.length() > 0;
+            any |= used;
+            LinearLayout card = new LinearLayout(a);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(Ui.pressable(a, Ui.glass(a, 16), 16));
+            int p = Ui.dpi(a, 8);
+            card.setPadding(p, p, p, Ui.dpi(a, 10));
+            ImageView iv = new ImageView(a);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Ui.solid(a, 0xFF0B1324, 10));
+            iv.setClipToOutline(true);
+            if (used && pic.exists())
+                iv.setImageBitmap(thumb(pic, Ui.dpi(a, 200)));
+            card.addView(iv, new LinearLayout.LayoutParams(-1, Ui.dpi(a, 72)));
+            TextView t = Ui.text(a, "Slot " + i, 14, Ui.TEXT, Ui.bold());
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+            tl.topMargin = Ui.dpi(a, 8);
+            card.addView(t, tl);
+            card.addView(Ui.text(a, used ? df.format(new java.util.Date(state.lastModified())) : "Empty", 12, Ui.SOFT, Ui.regular()));
+            card.setFocusable(used);
+            card.setClickable(used);
+            card.setAlpha(used ? 1f : 0.5f);
+            if (used)
+                card.setOnClickListener(v -> a.play(mGame, slot));
+            Ui.focusRing(card, 16);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 1)
+                cl.leftMargin = Ui.dpi(a, 10);
+            row.addView(card, cl);
+        }
+        if (!any)
+            return; /* none yet: saving is in the in-game menu */
+        heading(into, "Save States");
+        into.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /* ---- Screenshots: the game's, newest first; a tap shows one big ---- */
+
+    private void shots(LinearLayout into) {
+        File dir = new File(new File(AppFiles.data(a), "screenshots"), mGame.key);
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".png"));
+        if (files == null || files.length == 0)
+            return;
+        java.util.Arrays.sort(files, (x, y) -> y.getName().compareTo(x.getName()));
+        heading(into, "Screenshots");
+        LinearLayout row = new LinearLayout(a);
+        for (int i = 0; i < files.length && i < 30; ++i) {
+            final File f = files[i];
+            File t = new File(new File(dir, ".thumbs"), f.getName());
+            ImageView iv = new ImageView(a);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(Ui.solid(a, 0xFF0B1324, 12));
+            iv.setClipToOutline(true);
+            iv.setImageBitmap(thumb(t.exists() ? t : f, Ui.dpi(a, 240)));
+            iv.setFocusable(true);
+            iv.setClickable(true);
+            iv.setForeground(Ui.pressable(a, null, 12));
+            iv.setOnClickListener(v -> view(f));
+            Ui.focusRing(iv, 12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dpi(a, 168), Ui.dpi(a, 96));
+            if (i > 0)
+                lp.leftMargin = Ui.dpi(a, 10);
+            row.addView(iv, lp);
+        }
+        android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(a);
+        sc.setHorizontalScrollBarEnabled(false);
+        sc.addView(row);
+        into.addView(sc, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void view(File f) {
+        final android.app.Dialog d = new android.app.Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        ImageView iv = new ImageView(a);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setBackgroundColor(0xFF000000);
+        iv.setImageBitmap(thumb(f, a.getResources().getDisplayMetrics().widthPixels));
+        iv.setOnClickListener(v -> d.dismiss());
+        d.setContentView(iv);
+        d.show();
+    }
+
+    private static android.graphics.Bitmap thumb(File f, int width) {
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+        int sample = 1;
+        while (o.outWidth / (sample * 2) >= width)
+            sample *= 2;
+        o = new android.graphics.BitmapFactory.Options();
+        o.inSampleSize = sample;
+        return android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
     }
 
     private android.graphics.drawable.Drawable sized(android.graphics.drawable.Drawable d, int dpSize) {

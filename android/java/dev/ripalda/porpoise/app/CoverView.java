@@ -47,54 +47,73 @@ public final class CoverView extends View {
     @Override
     protected void onDraw(Canvas c) {
         final float w = getWidth(), h = getHeight();
+        final float d = Ui.dp(getContext(), 1);
+        /* A game case, as Porpoise draws them: black plastic, the printed
+         * insert under its clear sleeve, the spine and its hinge down the left. */
+        float r = Math.max(2 * d, w * 0.03f);
         mRect.set(0, 0, w, h);
+        mPaint.setShader(new LinearGradient(0, 0, w, 0, new int[] {0xFF050506, 0xFF17181C, 0xFF0D0E11},
+                                            new float[] {0f, 0.1f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(mRect, r, r, mPaint);
+        mPaint.setShader(null);
+        final float spine = w * 0.075f;
+        final RectF art = new RectF(spine + w * 0.012f, h * 0.022f, w - w * 0.028f, h - h * 0.022f);
         if (mBitmap != null) {
-            /* Filled: cropped a little when the art is a little off the card's shape. */
+            /* Filled, as an insert is: cropped a little when the art is a little off its shape. */
             float bw = mBitmap.getWidth(), bh = mBitmap.getHeight();
-            float scale = Math.max(w / bw, h / bh);
-            float fit = Math.min(w / bw, h / bh);
-            if (scale / fit > 1.25f)
-                scale = fit; /* far off (a GameCube cover): shown whole on the card */
-            mPaint.setShader(null);
-            mPaint.setColor(0xFF0B1324);
-            c.drawRoundRect(mRect, mRadius, mRadius, mPaint);
+            float aw = art.width(), ah = art.height();
+            float scale = Math.max(aw / bw, ah / bh);
             BitmapShader sh = new BitmapShader(mBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix m = new Matrix();
             m.setScale(scale, scale);
-            float dx = (w - bw * scale) / 2, dy = (h - bh * scale) / 2;
-            m.postTranslate(dx, dy);
+            m.postTranslate(art.left + (aw - bw * scale) / 2, art.top + (ah - bh * scale) / 2);
             sh.setLocalMatrix(m);
             mPaint.setShader(sh);
-            RectF art = new RectF(Math.max(0, dx), Math.max(0, dy), Math.min(w, dx + bw * scale), Math.min(h, dy + bh * scale));
-            c.drawRoundRect(art, mRadius, mRadius, mPaint);
+            c.drawRect(art, mPaint);
             mPaint.setShader(null);
         } else {
             int colour = mGame != null && mGame.isWii() ? Ui.WII : Ui.GAMECUBE;
-            mPaint.setShader(new LinearGradient(0, 0, w, h, 0xFF101C38, 0xFF070C18, Shader.TileMode.CLAMP));
-            c.drawRoundRect(mRect, mRadius, mRadius, mPaint);
+            mPaint.setShader(new LinearGradient(0, art.top, 0, art.bottom, 0xFF13213F, 0xFF070C18, Shader.TileMode.CLAMP));
+            c.drawRect(art, mPaint);
             mPaint.setShader(null);
             mPaint.setColor(colour);
-            mPaint.setAlpha(200);
-            c.drawRoundRect(new RectF(w * 0.1f, h * 0.08f, w * 0.1f + Ui.dp(getContext(), 28), h * 0.08f + Ui.dp(getContext(), 4)), 4, 4, mPaint);
+            mPaint.setAlpha(210);
+            float bx = art.left + art.width() * 0.1f;
+            c.drawRect(bx, art.top + h * 0.06f, bx + Ui.dp(getContext(), 26), art.top + h * 0.06f + Ui.dp(getContext(), 4), mPaint);
             mPaint.setAlpha(255);
             if (mGame != null) {
                 mText.setColor(Ui.TEXT);
                 mText.setTypeface(Ui.extra());
-                mText.setTextSize(Math.max(Ui.dp(getContext(), 12), w * 0.11f));
-                int tw = Math.max(1, Math.round(w * 0.8f));
+                mText.setTextSize(Math.max(Ui.dp(getContext(), 11), art.width() * 0.11f));
+                int tw = Math.max(1, Math.round(art.width() * 0.8f));
                 StaticLayout l = StaticLayout.Builder.obtain(mGame.title, 0, mGame.title.length(), mText, tw)
                     .setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).build();
                 c.save();
-                c.translate(w * 0.1f, h * 0.16f);
+                c.translate(bx, art.top + h * 0.12f);
                 l.draw(c);
                 c.restore();
                 mText.setTypeface(Ui.bold());
-                mText.setTextSize(Ui.dp(getContext(), 11));
+                mText.setTextSize(Ui.dp(getContext(), 10));
                 mText.setColor(colour);
-                c.drawText(mGame.platformLabel().toUpperCase(), w * 0.1f, h - w * 0.1f, mText);
+                c.drawText(mGame.platformLabel().toUpperCase(), bx, art.bottom - art.width() * 0.08f, mText);
             }
         }
+        /* The spine: plastic over the insert's edge, and the hinge's two ridges. */
+        mPaint.setShader(new LinearGradient(0, 0, spine + w * 0.012f, 0, new int[] {0xF0050506, 0xC0101114, 0x80000000},
+                                            new float[] {0f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, spine + w * 0.012f, h, mPaint);
+        mPaint.setShader(null);
+        mPaint.setColor(0x30FFFFFF);
+        c.drawRect(spine * 0.35f, h * 0.01f, spine * 0.35f + Math.max(1, d * 0.8f), h * 0.99f, mPaint);
+        mPaint.setColor(0x22FFFFFF);
+        c.drawRect(spine, h * 0.01f, spine + Math.max(1, d * 0.8f), h * 0.99f, mPaint);
+        /* The clear sleeve: a soft sheen from the top left. */
+        mPaint.setShader(new LinearGradient(0, 0, w * 0.9f, h * 0.55f, new int[] {0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF},
+                                            new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(art, mPaint);
+        mPaint.setShader(null);
+        mRadius = r;
         /* The glass edge. */
         mPaint.setStyle(Paint.Style.STROKE);
         mPaint.setStrokeWidth(Math.max(1, Ui.dp(getContext(), 1)));
@@ -103,11 +122,11 @@ public final class CoverView extends View {
         c.drawRoundRect(mRect, mRadius, mRadius, mPaint);
         mPaint.setStyle(Paint.Style.FILL);
         if (mGame != null && mGame.favourite) {
-            float r = Ui.dp(getContext(), 11);
+            float sr = Ui.dp(getContext(), 11);
             mPaint.setColor(0xCC05080F);
-            c.drawCircle(w - r * 1.6f, r * 1.6f, r, mPaint);
+            c.drawCircle(w - sr * 1.6f, sr * 1.6f, sr, mPaint);
             Icon star = new Icon(Icon.Kind.STAR_FULL, Ui.BLUE);
-            star.setBounds(Math.round(w - r * 2.4f), Math.round(r * 0.8f), Math.round(w - r * 0.8f), Math.round(r * 2.4f));
+            star.setBounds(Math.round(w - sr * 2.4f), Math.round(sr * 0.8f), Math.round(w - sr * 0.8f), Math.round(sr * 2.4f));
             star.draw(c);
         }
     }

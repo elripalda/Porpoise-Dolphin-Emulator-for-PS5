@@ -2205,6 +2205,22 @@ void App::set_own_count()
 
 void App::consolidate_rows(bool per_game)
 {
+#ifdef PORPOISE_ANDROID
+    /* Android: no PS5 to tell apart, no PlayStation Move, PS3 Eye, DolphinBar
+     * or DualSense microphone on a phone. */
+    {
+        static const char *const kNotHere[] = {"ps5_model", "wii_move", "move_color", "ps3_eye", "wii_source",
+                                               "real_wiimote_speaker", "microphone", "wii_grip", "fg_method"};
+        rows_.erase(std::remove_if(rows_.begin(), rows_.end(),
+                                   [](const SettingRow &r) {
+                                       for (const char *k : kNotHere)
+                                           if (r.key == k)
+                                               return true;
+                                       return false;
+                                   }),
+                    rows_.end());
+    }
+#endif
     /* 4.5: fewer tabs, each with its parts under small headings (what were
      * sections of their own), and every setting shown: no Show All Settings. */
     struct TabParts

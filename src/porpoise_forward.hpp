@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
 
+#include <cstdlib>
 #include <string>
 #include <string_view>
 
@@ -13,6 +14,7 @@ struct Args
 {
     std::string rom;              /* --rom <file> or --rom=<file>; empty when not given */
     bool exit_after_game = false; /* --exit-after-game: close Porpoise when that game ends */
+    int state = 0;                /* --state=N: start from save state slot N (Android: a game's page) */
 };
 
 /* Unknown arguments are ignored (the desktop build's --fullscreen among them). */
@@ -35,6 +37,8 @@ inline Args parse(int argc, char **argv)
             if (i + 1 < argc && argv[i + 1] != nullptr)
                 result.rom = argv[++i];
         }
+        else if (arg.starts_with("--state="))
+            result.state = std::atoi(std::string{arg.substr(8)}.c_str());
         else if (arg.starts_with(rom_prefix))
             result.rom = std::string{arg.substr(rom_prefix.size())};
     }

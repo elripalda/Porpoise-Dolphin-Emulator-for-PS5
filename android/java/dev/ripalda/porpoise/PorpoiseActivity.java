@@ -50,10 +50,9 @@ public class PorpoiseActivity extends SDLActivity {
         if (rom == null) /* Big Picture Mode: the full interface, made for 16:9 */
             return new String[] { "--orientation=landscape" };
         String orientation = i.getStringExtra("orientation");
-        boolean touch = i.getBooleanExtra("touch", true);
         return new String[] { "--rom", rom, "--exit-after-game",
                               "--orientation=" + (orientation == null ? "landscape" : orientation),
-                              touch ? "--touch=on" : "--touch=off" };
+                              "--state=" + i.getIntExtra("state", 0) };
     }
 
     /* The screen drawn at most 1080 pixels on its short side: a QHD phone or a
@@ -123,6 +122,20 @@ public class PorpoiseActivity extends SDLActivity {
             mLayout.addView(sMenu, new android.view.ViewGroup.LayoutParams(-1, -1));
             sMenu.bringToFront();
         });
+    }
+
+    /* While the menu is up its keys are its own: none reach the game. False
+     * lets Android move the focus between its rows (the D-pad). */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (sMenu != null) {
+            int code = e.getKeyCode();
+            if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP || code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+                return false;
+            sMenu.focusFirst();
+            return sMenu.dispatchKeyEvent(e);
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     public static void gameMenuEvent(final String event) {

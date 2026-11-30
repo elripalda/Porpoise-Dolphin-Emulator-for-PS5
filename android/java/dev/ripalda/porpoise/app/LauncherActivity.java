@@ -282,20 +282,33 @@ public final class LauncherActivity extends Activity implements Library.Listener
             mLibrary.scan(mSettings);
         }
         Screen t = top();
-        if (t != null)
+        if (t instanceof GameScreen && mPlayed) {
+            /* Its save states and screenshots, as the game left them. */
+            t.rebuild();
+            show(t, false);
+        } else if (t != null)
             t.shown();
+        mPlayed = false;
     }
+
+    private boolean mPlayed; /* a game was started from here: its page is drawn again on the way back */
 
     /* ---- Playing ---- */
 
     public void play(Game g) {
+        play(g, 0);
+    }
+
+    /* From save state slot `state` (1-3), or the start (0). */
+    public void play(Game g, int state) {
         if (g == null)
             return;
         tick();
         Intent i = new Intent(this, PorpoiseActivity.class);
         i.putExtra("rom", g.path);
         i.putExtra("orientation", new String[] {"auto", "landscape", "portrait"}[Math.max(0, Math.min(2, mSettings.orientation()))]);
-        i.putExtra("touch", mSettings.touchControls());
+        i.putExtra("state", state);
+        mPlayed = true;
         startActivity(i);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }

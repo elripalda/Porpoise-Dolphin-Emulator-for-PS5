@@ -38,6 +38,9 @@ public final class Native {
 
     public static native void stopArt();
 
+    /* A game's cheats: kind, name, on by itself, own, help; a line each. */
+    public static native String cheats(String sysDir, String ownDir, String gameId, boolean wii);
+
     /* The in-game menu's choices, for the engine (porpoise_android.cpp). */
     public static native void menuCommand(String command);
 }

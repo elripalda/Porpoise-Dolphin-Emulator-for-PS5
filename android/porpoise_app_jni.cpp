@@ -16,6 +16,7 @@
 
 #include "porpoise_android.hpp"
 #include "porpoise_covers.hpp"
+#include "ui_cheats.hpp"
 #include "ui_library.hpp"
 
 namespace
@@ -105,7 +106,7 @@ extern "C"
      * the player chose, as a table, one game a line:
      * key, path, id, title, platform, kind, format, region, bytes,
      * last played, play seconds, favourite, cover, synopsis, developer,
-     * publisher, released, genre, players, disc number. */
+     * publisher, released, genre, players, disc number, settings key. */
     JNIEXPORT jstring JNICALL Java_dev_ripalda_porpoise_Native_scan(JNIEnv *e, jclass, jobjectArray roots,
                                                                    jobjectArray folders, jstring lang)
     {
@@ -132,7 +133,7 @@ extern "C"
                    std::to_string(g.play_seconds) + '\t' + (g.favourite ? "1" : "0") + '\t' + clean(cover) + '\t' +
                    clean(g.synopsis) + '\t' + clean(g.developer) + '\t' + clean(g.publisher) + '\t' +
                    clean(g.released) + '\t' + clean(g.genre) + '\t' + std::to_string(g.players) + '\t' +
-                   std::to_string(g.disc_number) + '\n';
+                   std::to_string(g.disc_number) + '\t' + clean(porpoise::ui::Library::settings_key_of(g)) + '\n';
         }
         return e->NewStringUTF(out.c_str());
     }
@@ -198,6 +199,21 @@ extern "C"
         const jint v[3] = {phase, done, total};
         e->SetIntArrayRegion(a, 0, 3, v);
         return a;
+    }
+
+    /* A game's cheats and patches (Dolphin's lists and the player's own), one
+     * a line: kind, name (with its '$'), on by itself, the player's own, what
+     * it is. The game's settings turn them on and off (ui_cheats.hpp). */
+    JNIEXPORT jstring JNICALL Java_dev_ripalda_porpoise_Native_cheats(JNIEnv *e, jclass, jstring sys, jstring own,
+                                                                     jstring id, jboolean wii)
+    {
+        const std::string game = str(e, id);
+        std::string out;
+        if (game.size() == 6)
+            for (const porpoise::ui::Cheat &c : porpoise::ui::cheats_for(str(e, sys), game, str(e, own), wii))
+                out += clean(c.kind) + '\t' + clean(c.name) + '\t' + (c.default_on ? "1" : "0") + '\t' + (c.own ? "1" : "0") +
+                       '\t' + clean(porpoise::ui::cheat_help(c)) + '\n';
+        return e->NewStringUTF(out.c_str());
     }
 
     JNIEXPORT void JNICALL Java_dev_ripalda_porpoise_Native_stopArt(JNIEnv *, jclass)

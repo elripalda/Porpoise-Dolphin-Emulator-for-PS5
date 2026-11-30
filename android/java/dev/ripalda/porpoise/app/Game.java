@@ -6,6 +6,7 @@ package dev.ripalda.porpoise.app;
 public final class Game {
     public String key, path, id, title, platform, kind, format, region, cover;
     public String synopsis, developer, publisher, released, genre;
+    public String settingsKey; /* its own settings' name: both discs share them (game-settings/<this>.ini) */
     public long bytes, lastPlayed, playSeconds;
     public boolean favourite;
     public int players, disc;
@@ -35,6 +36,7 @@ public final class Game {
         g.genre = f[17];
         g.players = (int) num(f[18]);
         g.disc = (int) num(f[19]);
+        g.settingsKey = f.length > 20 && !f[20].isEmpty() ? f[20] : (!g.id.isEmpty() ? g.id : g.key.replaceAll("-disc\\d+$", ""));
         return g;
     }
 

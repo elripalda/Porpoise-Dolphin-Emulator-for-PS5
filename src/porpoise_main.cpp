@@ -488,6 +488,7 @@ long long now_ns()
 /* The launcher's frame pacing (porpoise_pacer.hpp): one frame per vblank
  * when the display holds the loop to it, its own clock otherwise. */
 porpoise::pacer::Pacer g_pacer;
+int g_cli_state = 0; /* --state=N (porpoise_forward.hpp) */
 
 /* Before each frame's render pass: the pixels of textures that changed
  * (a Wii disc's banner playing) go into them. */
@@ -1822,6 +1823,12 @@ int android_menu_paused()
                     answer = porpoise::core::kMenuResume; /* straight back into the game, from there */
             }
         }
+        else if (verb == "shot" && g_playing)
+        {
+            /* A screenshot of the paused game (screenshots/<game>/, its page shows them). */
+            const bool started = !porpoise::shots::busy() && porpoise::shots::take(game);
+            porpoise::android::menu_event(std::string("shot 0 ") + (started ? "1" : "0"));
+        }
         else if (verb == "ff")
         {
             const int speed = std::atoi(rest.c_str());
@@ -2963,6 +2970,7 @@ int main(int argc, char **argv)
     /* A home screen forwarder's game (--rom; porpoise_forward.hpp): started
      * straight away once the library is read, with no logo or menus first. */
     const porpoise::forward::Args forwarded = porpoise::forward::parse(argc, argv);
+    g_cli_state = forwarded.state;
     /* Before any thread is started: clone this process's credential, so a Lapy
      * owned-root daemon will free it later (choose_data_dir -> jailbreak). */
     porpoise::jailbreak::prepare();
@@ -3987,6 +3995,15 @@ int main(int argc, char **argv)
         if (playback.wii.active)
             ps5::debug::mark_value("main: Wii game; Wii controller", playback.wii.controller);
         std::string start_state = g_app.take_launch_state();
+        if (start_state.empty() && g_cli_state > 0)
+        {
+            /* --state=N: the slot chosen on the app's game page. Once. */
+            const porpoise::states::Slot slot =
+                porpoise::states::slot(porpoise::ui::Library::key_of(*launch), g_cli_state - 1);
+            if (slot.exists)
+                start_state = slot.state_path;
+            g_cli_state = 0;
+        }
         /* Quick resume (beta): where the game was left, unless a save state
          * was chosen in Details. */
         /* Not for Settings > Console's menus: the chosen game's own resume

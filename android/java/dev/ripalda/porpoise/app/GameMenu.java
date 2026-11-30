@@ -33,6 +33,7 @@ public final class GameMenu extends FrameLayout {
     private final Map<String, String> mInfo = new HashMap<>();
     private final Runnable mClosed;
     private boolean mDone;
+    private View mFirst; /* Resume: where a controller starts */
 
     public GameMenu(Activity activity, String info, Runnable closed) {
         super(activity);
@@ -93,6 +94,7 @@ public final class GameMenu extends FrameLayout {
         TextView resume = action(left, "Resume", true, () -> send("resume", true));
         action(left, "Save State", false, () -> slots(true));
         action(left, "Load State", false, () -> slots(false));
+        action(left, "Take Screenshot", false, () -> send("shot", false));
         action(left, "Restart Game", false, () -> send("restart", true));
         action(left, "Quit Game", false, () -> send("quit", true));
         LinearLayout.LayoutParams ll = wide() ? new LinearLayout.LayoutParams(Ui.dpi(a, 260), -2) : new LinearLayout.LayoutParams(-1, -2);
@@ -132,6 +134,7 @@ public final class GameMenu extends FrameLayout {
         else
             cl.topMargin = Ui.dpi(a, 16);
         page.addView(card, cl);
+        mFirst = resume;
         resume.post(resume::requestFocus);
     }
 
@@ -272,6 +275,11 @@ public final class GameMenu extends FrameLayout {
         if (p.length < 3)
             return;
         boolean ok = p[2].equals("1");
+        if (p[0].equals("shot")) {
+            android.widget.Toast.makeText(a, ok ? "Screenshot Saved: It's On The Game's Page" : "Couldn't Take A Screenshot",
+                                          android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         String what = p[0].equals("saved") ? (ok ? "Saved To Slot " : "Couldn't Save To Slot ")
                                            : (ok ? "Loaded Slot " : "Couldn't Load Slot ");
         android.widget.Toast.makeText(a, what + p[1], android.widget.Toast.LENGTH_SHORT).show();
@@ -290,9 +298,22 @@ public final class GameMenu extends FrameLayout {
             mClosed.run();
     }
 
+    /* A controller's first press: onto Resume (the game had the focus). */
+    public void focusFirst() {
+        if (mFirst != null && !hasFocus())
+            mFirst.requestFocus();
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
+        if (code == KeyEvent.KEYCODE_BUTTON_A) {
+            /* A presses what's chosen, as Enter does. */
+            View f = findFocus();
+            if (e.getAction() == KeyEvent.ACTION_UP && f != null)
+                f.performClick();
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BUTTON_START) {
             if (e.getAction() == KeyEvent.ACTION_UP)
                 send("resume", true);
