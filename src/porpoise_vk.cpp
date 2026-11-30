@@ -36,6 +36,7 @@
 #ifndef PORPOISE_DESKTOP
 #include "lsfg/lossless_dll.h"
 #include "lsfg/lsfg_backend.h"
+#include "lsfg/lsfg_translate.h"
 #include <map>
 #endif
 #include "trace.hpp"

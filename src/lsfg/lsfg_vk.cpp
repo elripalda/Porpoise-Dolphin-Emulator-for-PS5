@@ -147,7 +147,8 @@ Image CreateImage(const Device& device, const VkImageCreateInfo& info)
 	}
 	VkMemoryRequirements req = {};
 	vkGetImageMemoryRequirements(device.device, image, &req);
-	VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+	VkMemoryAllocateInfo ai = {};
+	ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 	ai.allocationSize = req.size;
 	ai.memoryTypeIndex = MemoryType(device, req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 	if (ai.memoryTypeIndex == UINT32_MAX)
@@ -181,7 +182,8 @@ Buffer CreateUploadBuffer(const Device& device, VkDeviceSize size, VkBufferUsage
 	}
 	VkMemoryRequirements req = {};
 	vkGetBufferMemoryRequirements(device.device, buffer, &req);
-	VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+	VkMemoryAllocateInfo ai = {};
+	ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 	ai.allocationSize = req.size;
 	ai.memoryTypeIndex = MemoryType(device, req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 	VkDeviceMemory memory = VK_NULL_HANDLE;
