@@ -66,6 +66,9 @@ without him. Details and licenses are under [PS5 platform](#ps5-platform).
 | [PS5SX2](https://github.com/Swordpdf/PS5SX2) by **swordpdf** | 5.0: half-resolution optical flow (Frame Generation Quality: Fast) and the cheaper reset, from its ps5_framegen | GPL-3.0-or-later |
 | [PS5SX2](https://github.com/Swordpdf/PS5SX2)'s Lossless Scaling frame generation by **swordpdf**, ported from the [Eden](https://git.eden-emu.dev) emulator (itself after [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk)) | 5.0: Frame Generation Method: Lossless Scaling (`src/lsfg`, `tests/lsfg`); the shaders come from the player's own Lossless.dll | GPL-3.0-or-later |
 | [CroCop86's Porpoise fork](https://github.com/CroCop86/Porpoise-Dolphin-Emulator-for-PS5) by **CroCop86** | 5.0: real Wii Remotes through a Mayflash DolphinBar (hidapi from the title, and its Dolphin patch), Controllers & Accessories, and the Switch 2's GameCube controller by USB and Bluetooth | GPL-3.0-or-later |
+| **DaniTG** (pull request #43) | 5.0: 5.1 surround sound (Dolby Pro Logic II through Dolphin's decoder, 8-channel output) | GPL-3.0-or-later |
+| **yeager** (pull request #34) | 5.0: the Swedish interface | GPL-3.0-or-later |
+| **ferdy252** (pull requests #38, #39, #40) | 5.0: data-folder move, NAND import and calloc fixes | GPL-3.0-or-later |
 
 Porpoise builds Dolphin from libretro/dolphin revision
 `4d23cf151640eb810cb1b8e9d9fc922cf59c0b87` with one patch,

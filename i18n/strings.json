@@ -9774,5 +9774,17 @@
  {
   "en": "This console: {model} ({kind}).",
   "section": "5.0 Beta 2"
+ },
+ {
+  "en": "Surround Sound",
+  "section": "Surround Sound"
+ },
+ {
+  "en": "Decodes 5.1 Dolby Pro Logic II surround sound (requires Sound Preset other than Classic). On Wii, sets console sound to Surround; some Nintendo games also need Accurate Audio.",
+  "section": "Surround Sound"
+ },
+ {
+  "en": "Decodes 5.1 Dolby Pro Logic II surround sound. On Wii, changing this from Off takes effect on the next start; some Nintendo games also need Accurate Audio.",
+  "section": "Surround Sound"
  }
 ]
