@@ -66,6 +66,7 @@
 #include "porpoise_usbhid.hpp"
 #include "porpoise_pad.hpp"
 #include "porpoise_move.hpp"
+#include "porpoise_console.hpp"
 #include "porpoise_ra.hpp"
 #include "ui_widescreen.hpp"
 #include "porpoise_sound.hpp"
@@ -1197,6 +1198,9 @@ void apply_frame_gen()
     }
     /* 5.0: the player's own settings (Settings > Video), not developer options. */
     c.flow = g_settings.fg_flow;
+    /* Auto on a PS5 Pro: Best at every size (its GPU has the room at 4K too). */
+    if (c.flow == 0 && (g_settings.ps5_model == 2 || (g_settings.ps5_model == 0 && porpoise::console::is_pro())))
+        c.flow = 1;
     if (g_settings.fg_method == 1)
         c.multiplier = 2; /* Lossless Scaling's makes one frame between two */
     porpoise::vk::set_lsfg(g_settings.fg_method == 1, g_data + "/lossless");
@@ -1264,7 +1268,7 @@ void apply_sound_set(int set)
 
 void apply_settings()
 {
-    porpoise::ui::recommend::set_pro(g_settings.ps5_pro != 0);
+    porpoise::ui::recommend::set_pro(g_settings.ps5_model == 2 || (g_settings.ps5_model == 0 && porpoise::console::is_pro()));
     porpoise::sound::set_music_track(new_look_music(g_settings.ui_theme) ? 1 : 0);
     porpoise::sound::set_music(g_settings.menu_music, g_settings.music_volume / 10.0f);
     porpoise::sound::set_effects(g_settings.menu_sounds, g_settings.sounds_volume / 10.0f);

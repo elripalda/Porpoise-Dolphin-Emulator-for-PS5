@@ -42,6 +42,7 @@
 #if __has_include("title_build_identity.h")
 #include "title_build_identity.h"
 #include "qrcodegen.h"
+#include "porpoise_console.hpp"
 #endif
 #endif
 
@@ -614,7 +615,7 @@ void App::add_game_rows(Settings &t, bool per_game)
     }
     choice("fg_flow", "Frame Generation Quality",
            "How closely Frame Generation follows motion. Best looks at every pixel. Fast looks at half as many, which "
-           "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below.",
+           "costs the GPU much less and is hard to tell apart at 4K. Auto: Fast above 1440p, Best below; Best always on a PS5 Pro.",
            &t.fg_flow, 0, {"Auto", "Best", "Fast"});
 #endif
     choice("wide", "Widescreen",
@@ -666,10 +667,17 @@ void App::add_game_rows(Settings &t, bool per_game)
                "Dolphin hides the black borders some games draw at the edges.", &t.crop_overscan);
     }
     if (!per_game)
-        choice("ps5_pro", "Console",
+    {
+        choice("ps5_model", "Console",
                "Which PS5 this is. On a PS5 Pro, Auto Boost uses a game's PS5 Pro picks where it has them: "
-               "usually a higher internal resolution, since the Pro's GPU has room for it.",
-               &t.ps5_pro, 0, {"PS5", "PS5 Pro"});
+               "usually a higher internal resolution, since the Pro's GPU has room for it. Auto asks the console.",
+               &t.ps5_model, 0, {"Auto", "PS5", "PS5 Pro"});
+        const std::string &model = porpoise::console::model();
+        rows_.back().help += "  " + (model.empty() ? tr("This console didn't say which model it is.")
+                                                   : trf("This console: {model} ({kind}).",
+                                                         {{"model", model},
+                                                          {"kind", porpoise::console::is_pro() ? "PS5 Pro" : "PS5"}}));
+    }
     toggle("fps_overlay", "FPS Overlay", "Shows the frame rate in the corner while you play.", &t.fps_overlay);
     toggle("vsync", "V-Sync",
            "Shows every frame on the TV's own refresh, for the smoothest motion. Off times frames with Porpoise's "
