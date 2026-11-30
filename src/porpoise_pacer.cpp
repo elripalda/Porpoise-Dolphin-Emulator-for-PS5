@@ -70,7 +70,9 @@ static void measure_once(double mode_hz)
         /* VRR's long refreshes look like late wake-ups at a busy moment (the
          * start): only an even measure counts as VRR; one that isn't is taken
          * again. */
-        if (interval >= 17500000 && interval <= 26000000 && !even)
+        /* 5.0: up to three tries (it took two before), so one busy start
+         * doesn't leave a VRR TV paced as a fixed one for the whole session. */
+        for (int tries = 0; tries < 2 && interval >= 17500000 && interval <= 26000000 && !even; ++tries)
             interval = time_vblanks(&even);
         char line[128];
         std::snprintf(line, sizeof line, "pacer: the display's vblanks come every %.3f ms (%.2f Hz; the mode says %.2f)",
@@ -81,6 +83,14 @@ static void measure_once(double mode_hz)
         /* The PS5 outputs 59.94 or 119.88 Hz: a bare refresh of 17.5 to 26 ms
          * (38-57 Hz) is a TV waiting for frames, VRR's floor. */
         g_vrr = even && interval >= 17500000 && interval <= 26000000;
+        /* 5.0: an uneven measure in VRR's range, when 119.88 Hz was taken with
+         * VRR's slowest refresh at the start, is VRR all the same. */
+        const long long opened = porpoise::vk::own_high_rate_period_ns();
+        if (!g_vrr && interval >= 17500000 && interval <= 26000000 && opened >= 17500000 && opened <= 26000000)
+        {
+            g_vrr = true;
+            ps5::debug::mark("pacer: VRR from the refresh timed at the start (this measure was uneven)");
+        }
         if (g_vrr)
             ps5::debug::mark("pacer: VRR: the TV refreshes as each frame comes");
     }

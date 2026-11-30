@@ -1395,6 +1395,10 @@ std::atomic<int> g_videoout_opened{-1};
 /* Refresh Rate: VRR (set_own_high_rate): asked for, and the handle put at 119.88 Hz. */
 std::atomic<bool> g_want_own_hfr{false};
 std::atomic<int> g_own_hfr_handle{-1};
+/* 5.0: the refresh timed when 119.88 Hz was taken (0 if it wasn't): VRR's
+ * slowest refresh there tells the pacer the TV is on VRR even if its own,
+ * later measure was thrown by a busy moment. */
+std::atomic<long long> g_open_period_ns{0};
 /* The clock frame generation waits on under VRR (set_virtual_vblank): a tick
  * every g_virtual_ns, from the first wait on. */
 std::atomic<long long> g_virtual_ns{0};
@@ -1416,6 +1420,11 @@ void set_own_high_rate(bool on)
 bool own_high_rate()
 {
     return g_own_hfr_handle.load() >= 0;
+}
+
+long long own_high_rate_period_ns()
+{
+    return g_open_period_ns.load();
 }
 
 void set_virtual_vblank(double hz)
@@ -2192,7 +2201,10 @@ extern "C" int __wrap_sceVideoOutOpen(int user, int bus, int index, const void *
                 }
             }
             if (taken == 0)
+            {
                 porpoise::vk::g_own_hfr_handle.store(handle);
+                porpoise::vk::g_open_period_ns.store(period);
+            }
             char line[160];
             std::snprintf(line, sizeof line, "vk: 119.88 Hz %s (offered %d, configure %#x, a refresh %.2f ms)",
                           taken == 0 ? "on" : taken == -2 ? "taken but the TV stayed at 60 Hz: 59.94 back" : "not taken",

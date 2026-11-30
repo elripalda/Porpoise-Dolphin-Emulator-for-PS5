@@ -53,6 +53,8 @@ bool wait_vblank();
  * 120 Hz, would take VRR's long refreshes for 60 Hz and put it back), and puts
  * it back as Porpoise closes. Call before the display opens. */
 void set_own_high_rate(bool on);
+/* 5.0: the refresh timed as 119.88 Hz was taken, in ns (0: not taken or not timed). */
+long long own_high_rate_period_ns();
 bool own_high_rate();   /* the output was put at 119.88 Hz by Porpoise */
 void restore_output();  /* 59.94 Hz again (Porpoise closing) */
 

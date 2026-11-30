@@ -593,7 +593,7 @@ void App::add_game_rows(Settings &t, bool per_game)
 #ifndef PORPOISE_DESKTOP
     toggle("frame_gen", "Frame Generation (beta)",
            "Makes a frame between each two of the game's: a 30 fps game is shown at 60, and at 120 Hz (see "
-           "Display) a 60 fps game at 120. Adds a little lag and can smear fast motion. Needs V-Sync, without VRR.",
+           "Display) a 60 fps game at 120. Adds a little lag and can smear fast motion. Needs V-Sync, or Refresh Rate set to VRR.",
            &t.frame_gen);
     toggle("fg_steady30", "Steady 30 FPS",
            "With Frame Generation on, the game's own frames are shown at an even 30 a second and frame generation "
