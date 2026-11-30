@@ -53,6 +53,7 @@ const Field kFields[] = {
     {"anisotropy", &Settings::anisotropy, nullptr, 0, 4},
     {"texture_filter", &Settings::texture_filter, nullptr, 0, 2},
     {"antialiasing", &Settings::antialiasing, nullptr, 0, 6},
+    {"smaa", &Settings::smaa, nullptr, 0, 2},
     {"resampling", &Settings::resampling, nullptr, 0, 6},
     {"screen_filter", &Settings::screen_filter, nullptr, 0, 18},
     {"filter_strength", &Settings::filter_strength, nullptr, 1, 10},

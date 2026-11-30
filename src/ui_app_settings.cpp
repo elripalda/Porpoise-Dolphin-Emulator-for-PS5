@@ -678,6 +678,13 @@ void App::add_game_rows(Settings &t, bool per_game)
             "5x (1800p)", "6x (4K)"});
     choice("antialiasing", "Anti-Aliasing", "Smooths jagged edges. SSAA is the sharpest and the heaviest.",
            &t.antialiasing, 0, {"Off", "2x MSAA", "4x MSAA", "8x MSAA", "2x SSAA", "4x SSAA", "8x SSAA"});
+#ifndef PORPOISE_DESKTOP
+    choice("smaa", "SMAA",
+           "Smooths jagged edges on the finished picture, far cleaner than Smooth Edges (FXAA) and much cheaper than "
+           "MSAA or SSAA. Works with any Screen Filter and with Frame Generation. Ultra finds more edges for a little "
+           "more work.",
+           &t.smaa, 0, {"Off", "SMAA", "SMAA Ultra"});
+#endif
     choice("anisotropy", "Anisotropic Filtering", "Sharper textures on floors and walls seen at an angle.",
            &t.anisotropy, 0, {"1x", "2x", "4x", "8x", "16x"});
     choice("screen_filter", "Screen Filter",
@@ -2566,7 +2573,7 @@ bool App::applies_at_once(const std::string &key)
         "ui_theme",      "ui_palette",   "ui_font",         "ui_layout",      "lib_view",     "mc_view",  "recent_dock", "recent_style",
         "ui_mode",       "glass_layout",
         "sc_games",      "ui_pointer",   "text_size",       "high_contrast",  "bold_focus",  "reduced_motion", "still_background",
-        "big_prompts",   "colour_filter", "colour_filter_games", "border",    "screen_filter", "filter_strength",
+        "big_prompts",   "colour_filter", "colour_filter_games", "border",    "screen_filter", "filter_strength", "smaa",
         "menu_music",    "menu_sounds",  "music_volume",    "sounds_volume", "sound_set",
         "bloom",         "color_saturation", "color_contrast", "color_warmth",
         "crop_left",     "crop_right",   "crop_top",        "crop_bottom", "menu_haptics", "hide_duplicates"};

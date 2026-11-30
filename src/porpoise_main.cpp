@@ -1562,6 +1562,10 @@ int menu_paused(void *)
     }
     else if (key == "screen_filter" || key == "filter_strength")
         porpoise::core::set_picture(g_play.screen_filter, g_play.filter_strength / 10.0f);
+#ifndef PORPOISE_DESKTOP
+    else if (key == "smaa")
+        porpoise::vk::set_smaa(g_play.smaa);
+#endif
     else if (key.rfind("crop_", 0) == 0 && key != "crop_overscan")
     {
         float crop[4];
@@ -3691,6 +3695,9 @@ int main(int argc, char **argv)
             float adjust[4];
             g_play.picture_adjust(adjust);
             porpoise::vk::set_picture_adjust(adjust[0], adjust[1], adjust[2], adjust[3]);
+#ifndef PORPOISE_DESKTOP
+            porpoise::vk::set_smaa(g_play.smaa);
+#endif
             float crop[4];
             g_play.crop(crop);
             porpoise::vk::set_crop(crop);

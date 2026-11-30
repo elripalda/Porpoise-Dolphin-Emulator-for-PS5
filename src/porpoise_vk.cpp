@@ -142,7 +142,14 @@ namespace
     X(vkUnmapMemory)                                                                             \
     X(vkCmdPipelineBarrier)                                                                      \
     X(vkCmdCopyImageToBuffer)                                                                    \
-    X(vkFreeCommandBuffers)
+    X(vkFreeCommandBuffers)                                                                      \
+    X(vkCreateImage)                                                                             \
+    X(vkDestroyImage)                                                                            \
+    X(vkGetImageMemoryRequirements)                                                              \
+    X(vkBindImageMemory)                                                                         \
+    X(vkCreateComputePipelines)                                                                  \
+    X(vkCmdDispatch)                                                                             \
+    X(vkCmdCopyBufferToImage)
 
 #define DECLARE(name) PFN_##name name = nullptr;
 PORPOISE_VK_INSTANCE_FUNCS(DECLARE)
@@ -996,6 +1003,8 @@ bool present_frame(const float clear[3], Draw draw, Before before, void *before_
     s.index = (s.index + 1) % s.slots;
     return true;
 }
+
+#include "porpoise_vk_smaa.inc"
 } // namespace
 
 namespace porpoise::vk
@@ -1658,7 +1667,32 @@ void present_core_frame(unsigned width, unsigned height, float aspect, int filte
         return;
     }
     const Push quad = core_quad(width, height, aspect, filter, strength);
-    present(black, &quad, s.core_image.image_view, sharp);
+    if (g_smaa.mode == 0 || g_smaa.failed)
+    {
+        present(black, &quad, s.core_image.image_view, sharp);
+        return;
+    }
+    /* 5.0: SMAA first, then the screen filter draws its result. */
+    struct Ctx
+    {
+        unsigned width, height;
+    } ctx{width, height};
+    Draw draw;
+    draw.quad = &quad;
+    draw.view = s.core_image.image_view;
+    draw.sampler = sharp ? s.sampler_nearest : s.sampler_linear;
+    (void)present_frame(
+        black, draw,
+        [](VkCommandBuffer cmd, unsigned slot, Draw &d, void *user) {
+            const Ctx &c = *static_cast<const Ctx *>(user);
+            d.view = smaa_apply(cmd, slot, d.view, c.width, c.height);
+        },
+        &ctx);
+}
+
+void set_smaa(int mode)
+{
+    g_smaa.mode = mode < 0 ? 0 : mode > 2 ? 2 : mode;
 }
 
 void present_clear(float r, float g, float b)
@@ -1899,8 +1933,11 @@ Shown frame(unsigned width, unsigned height, float aspect, int filter, float str
         bool sharp, reset, show, made;
         unsigned generated;
         int slot;
+        unsigned width, height;
     } ctx;
     ctx.slot = -1;
+    ctx.width = width;
+    ctx.height = height;
     ctx.quad = core_quad(width, height, aspect, filter, strength);
     ctx.screen = screen_quad();
     ctx.sharp = filter == 1;
@@ -1925,7 +1962,8 @@ Shown frame(unsigned width, unsigned height, float aspect, int filter, float str
             /* The game's picture, sampled as the screen samples it. */
             VkDescriptorImageInfo info{};
             info.sampler = c.sharp ? s.sampler_nearest : s.sampler_linear;
-            info.imageView = s.core_image.image_view;
+            /* 5.0: SMAA first, when it's on: frame generation works on the smoothed picture. */
+            info.imageView = smaa_apply(cmd, slot, s.core_image.image_view, c.width, c.height);
             info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
             write.dstSet = s.fg_sets[slot];
@@ -2089,6 +2127,7 @@ void close_device()
         return;
     fg_release();
     (void)vkDeviceWaitIdle(s.device);
+    smaa_release();
     for (std::uint32_t i = 0; i < s.image_count; ++i)
     {
         if (s.framebuffers[i])

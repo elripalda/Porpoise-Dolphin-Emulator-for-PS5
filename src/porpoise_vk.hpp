@@ -74,6 +74,8 @@ void set_game_colour_filter(int mode);
 /* Enhancements: saturation and contrast (1 as it is), warmth (0 as it is),
  * bloom 0..1, on the game's picture. */
 void set_picture_adjust(float saturation, float contrast, float warmth, float bloom);
+/* 5.0: SMAA on the game's picture before the screen filter: 0 off, 1 SMAA (High), 2 SMAA Ultra */
+void set_smaa(int mode);
 /* The game's picture cropped: left, top, right, bottom, each a share of it (0..0.1). */
 void set_crop(const float crop[4]);
 /* A copy of the game's last picture (width x height, RGBA), for thumbnails. */

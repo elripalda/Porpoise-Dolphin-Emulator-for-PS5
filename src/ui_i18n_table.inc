@@ -2503,4 +2503,7 @@
 {"Porpoise's logs are in {path}.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Porpoise's logs are in {path}, and on your USB drive as {usb}.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 {"Scan the code beside Report This Game to open the report on GitHub, say what happened, and attach the files if you can.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"SMAA", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"SMAA Ultra", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
+{"Smooths jagged edges on the finished picture, far cleaner than Smooth Edges (FXAA) and much cheaper than MSAA or SSAA. Works with any Screen Filter and with Frame Generation. Ultra finds more edges for a little more work.", {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}},
 /* clang-format on */

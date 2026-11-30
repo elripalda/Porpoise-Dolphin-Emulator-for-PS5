@@ -9714,5 +9714,17 @@
  {
   "en": "Scan the code beside Report This Game to open the report on GitHub, say what happened, and attach the files if you can.",
   "section": "5.0"
+ },
+ {
+  "en": "SMAA",
+  "section": "5.0"
+ },
+ {
+  "en": "SMAA Ultra",
+  "section": "5.0"
+ },
+ {
+  "en": "Smooths jagged edges on the finished picture, far cleaner than Smooth Edges (FXAA) and much cheaper than MSAA or SSAA. Works with any Screen Filter and with Frame Generation. Ultra finds more edges for a little more work.",
+  "section": "5.0"
  }
 ]

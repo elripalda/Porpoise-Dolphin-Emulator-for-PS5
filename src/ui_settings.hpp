@@ -31,6 +31,7 @@ struct Settings
     int anisotropy = 2;      /* dolphin_max_anisotropy 0..4 (1x..16x) */
     int texture_filter = 0;  /* dolphin_force_texture_filtering_mode 0..2 */
     int antialiasing = 0;    /* dolphin_anti_aliasing 0..6 */
+    int smaa = 0;            /* 5.0: SMAA on the game's picture, before the screen filter: 0 off, 1 SMAA, 2 SMAA Ultra */
     int resampling = 0;      /* dolphin_enhance_output_resampling 0..6 */
     /* Porpoise's own picture, drawn over the game's: how it is scaled and
      * filtered on the way to the TV, and what fills the bars beside a 4:3
