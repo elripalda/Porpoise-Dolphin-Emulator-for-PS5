@@ -31,6 +31,7 @@ struct Request
     std::string shader_dir;
 };
 /* Where they come from. */
+constexpr const char *kCompatUrl = "https://raw.githubusercontent.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5/Main/data/compat.ini";
 constexpr const char *kFeedUrl = "https://raw.githubusercontent.com/elripalda/Porpoise-Dolphin-Emulator-for-PS5/Main/data/recommended.ini";
 constexpr const char *kReleaseUrl = "https://api.github.com/repos/elripalda/Porpoise-Dolphin-Emulator-for-PS5/releases?per_page=30";
 /* Starts a worker for whatever of that is missing: covers first, then the

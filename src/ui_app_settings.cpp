@@ -2053,6 +2053,29 @@ void App::add_recommended_rows()
             }
         }
     }
+    /* 5.0: how the game runs on PS5, from Porpoise's compatibility list. */
+    recommend::Compat compat;
+    const bool listed = recommend::compat_for(game_for_->id, compat);
+    if (listed)
+    {
+        SettingRow r;
+        r.section = "Auto Boost";
+        r.label = tr("Compatibility");
+        const std::string &st = compat.status;
+        r.values = {st == "perfect"    ? tr("Perfect")
+                    : st == "playable" ? tr("Playable")
+                    : st == "issues"   ? tr("Has Issues")
+                    : st == "slow"     ? tr("Runs Slow")
+                    : st == "broken"   ? tr("Doesn't Work")
+                                       : st};
+        std::string help = compat.note;
+        if (!compat.tested.empty())
+            help += (help.empty() ? "" : "  ") + trf("Last checked on Porpoise {version}.", {{"version", compat.tested}});
+        if (!compat.issue.empty())
+            help += (help.empty() ? "" : "  ") + trf("GitHub issue #{n}.", {{"n", compat.issue}});
+        r.help = help.empty() ? tr("From Porpoise's compatibility list.") : help;
+        out.push_back(r);
+    }
     auto add = [&](const std::string &label, const std::string &help, RecRow rec) {
         SettingRow r;
         r.section = "Auto Boost";
@@ -2151,7 +2174,7 @@ void App::add_recommended_rows()
                             "bring back the problem it fixes.")),
             rec);
     }
-    if (out.size() == 1)
+    if (out.size() == (listed ? 2u : 1u))
     {
         SettingRow r;
         r.section = "Auto Boost";

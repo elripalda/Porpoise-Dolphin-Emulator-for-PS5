@@ -55,6 +55,16 @@ void describe_dolphin(const std::string &settings_key, const std::string &value,
 void feed_changed();
 std::vector<Fix> dolphin_fixes(const std::string &id);
 bool pick_for(const std::string &id, Pick &out);
+/* 5.0: a game's line in Porpoise's compatibility list (data/compat.ini,
+ * downloaded next to the feed; the bundled assets/compat.ini under it). */
+struct Compat
+{
+    std::string status; /* perfect, playable, issues, slow, broken */
+    std::string note;   /* English, from the list (not translated) */
+    std::string issue;  /* GitHub issue number, "" none */
+    std::string tested; /* the Porpoise version it was checked on */
+};
+bool compat_for(const std::string &id, Compat &out);
 /* 5.0: the console is a PS5 Pro (Settings > Video > Console): pick_for adds a game's pro. picks. */
 void set_pro(bool pro);
 } // namespace recommend

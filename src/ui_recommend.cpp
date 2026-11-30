@@ -15,6 +15,7 @@ std::string g_feed_path, g_settings_dir, g_bundled_path;
 bool g_loaded = false;
 bool g_pro = false;
 std::map<std::string, Pick> g_picks;
+std::map<std::string, Compat> g_compat;
 
 std::string trim(std::string s)
 {
@@ -70,13 +71,62 @@ void read_feed(const std::string &path)
         g_picks[kv.first] = kv.second; /* a later file wins, game by game */
 }
 
+/* compat.ini in the same folder as a recommended.ini. */
+std::string compat_path(const std::string &feed)
+{
+    const std::size_t slash = feed.rfind('/');
+    return slash == std::string::npos ? std::string() : feed.substr(0, slash) + "/compat.ini";
+}
+
+void read_compat(const std::string &path)
+{
+    std::FILE *f = path.empty() ? nullptr : std::fopen(path.c_str(), "r");
+    if (!f)
+        return;
+    char line[1024];
+    std::string id;
+    std::map<std::string, Compat> here;
+    while (std::fgets(line, sizeof line, f))
+    {
+        const std::string s = trim(line);
+        if (s.empty() || s[0] == '#' || s[0] == ';')
+            continue;
+        if (s.front() == '[' && s.back() == ']')
+        {
+            id = upper(trim(s.substr(1, s.size() - 2)));
+            here[id];
+            continue;
+        }
+        const auto eq = s.find('=');
+        if (id.empty() || eq == std::string::npos)
+            continue;
+        const std::string k = trim(s.substr(0, eq)), v = trim(s.substr(eq + 1));
+        Compat &c = here[id];
+        if (k == "status")
+            c.status = v;
+        else if (k == "note")
+            c.note = v;
+        else if (k == "issue")
+            c.issue = v;
+        else if (k == "tested")
+            c.tested = v;
+    }
+    std::fclose(f);
+    for (auto &kv : here)
+        if (!kv.second.status.empty())
+            g_compat[kv.first] = kv.second;
+}
+
 void load_feed()
 {
     g_loaded = true;
     g_picks.clear();
+    g_compat.clear();
     if (!g_bundled_path.empty())
         read_feed(g_bundled_path);
     read_feed(g_feed_path);
+    read_compat(compat_path(g_bundled_path));
+    read_compat(compat_path(g_feed_path));
 }
 
 /* Dolphin's keys, said plainly. Unknown ones are shown as Dolphin names them. */
@@ -280,6 +330,24 @@ std::vector<Fix> dolphin_fixes(const std::string &id)
 void set_pro(bool pro)
 {
     g_pro = pro;
+}
+
+bool compat_for(const std::string &id, Compat &out)
+{
+    if (!g_loaded)
+        load_feed();
+    const std::string key = upper(id);
+    for (const std::string &k : {key.substr(0, std::min<std::size_t>(6, key.size())),
+                                 key.substr(0, std::min<std::size_t>(3, key.size()))})
+    {
+        const auto it = g_compat.find(k);
+        if (!k.empty() && it != g_compat.end())
+        {
+            out = it->second;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool pick_for(const std::string &id, Pick &out)

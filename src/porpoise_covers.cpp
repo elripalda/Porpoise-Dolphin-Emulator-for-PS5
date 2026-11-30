@@ -559,6 +559,25 @@ void *run(void *)
                 }
                 log(std::string(feed ? "recommended settings" : "newest release") + ": updated");
             }
+            /* 5.0: the compatibility list, beside the feed (ui_recommend reads both). */
+            if (feed)
+            {
+                std::vector<std::uint8_t> list;
+                const int cs = http.get(kCompatUrl, list);
+                const std::size_t slash = path.rfind('/');
+                if (cs == 200 && list.size() > 2 && list.size() < (1u << 20) && slash != std::string::npos)
+                {
+                    const std::string out = path.substr(0, slash) + "/compat.ini", tmp = out + ".part";
+                    if (std::FILE *f = std::fopen(tmp.c_str(), "wb"))
+                    {
+                        std::fwrite(list.data(), 1, list.size(), f);
+                        std::fclose(f);
+                        if (std::rename(tmp.c_str(), out.c_str()) == 0)
+                            g.feed_ready = true;
+                    }
+                }
+                log("compatibility list: status " + std::to_string(cs));
+            }
             else
                 log(std::string(feed ? "recommended settings" : "newest release") + ": status " +
                     std::to_string(status));
