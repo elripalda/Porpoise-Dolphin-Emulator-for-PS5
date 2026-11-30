@@ -1316,7 +1316,9 @@ bool take_managed_move(int player, MoveRun &mv, std::uint64_t now, porpoise::mov
 void feed_move(int player, MoveRun &mv, const WiiConfig &w, const porpoise::move::Sample *ms, int n,
                std::uint32_t pressed, std::uint64_t now)
 {
-    const bool native = mv.native;
+    /* (Player 1's PS5 Move: the PS3 Eye's drift fix and the sample log follow it.
+     * Players 2 to 4's PS5 Moves are fed as they come.) */
+    const bool native = mv.native && player == 0;
     for (int i = 0; i < n; ++i)
     {
         PadSample &p = g_samples[i];
@@ -1728,15 +1730,17 @@ const State &poll()
             porpoise::move::Sample ms[sample_capacity];
             int n = 0;
             std::uint32_t pressed = 0;
-            /* Player 1's from the PS5 itself; else (and for players 2 to 4) Move
-             * Management's stream for this player. */
-            bool live = player == 0 && porpoise::move::take(ms, sample_capacity, n, pressed);
+            /* From the PS5 itself (5.0 Beta 2: any player's, each Move read
+             * from the console as player 1's is); else Move Management's
+             * stream for this player. */
+            porpoise::move::want_player(player);
+            bool live = porpoise::move::take_player(player, ms, sample_capacity, n, pressed);
             const bool native = live;
             if (native)
                 mv.native_us = now;
-            /* (Player 1's Move Management stream only once the PS5's own Move
-             * has been gone a while: a dropout of a moment doesn't open it.) */
-            if (!live && (player != 0 || now - mv.native_us > 2000000ull))
+            /* (Move Management's stream only once the PS5's own Move has been
+             * gone a while: a dropout of a moment doesn't open it.) */
+            if (!live && now - mv.native_us > 2000000ull)
                 live = take_managed_move(player, mv, now, ms, n, pressed);
             else if (mv.mm_open)
             {
@@ -2184,8 +2188,7 @@ void set_rumble(int player, bool strong, std::uint16_t strength)
     /* A Move holder's rumble is the Move's: player 1's through the PS5 (which
      * keeps the level for whenever its Move is here), and any player's through
      * Move Management, sent from poll (managed_rumble). */
-    if (player == 0)
-        porpoise::move::set_rumble(std::max(slot.motor_large, slot.motor_small));
+    porpoise::move::set_rumble_player(player, std::max(slot.motor_large, slot.motor_small));
     MoveRun &mv = g_mv[player];
     if (mv.mm_open && mv.live && !mv.native && g_wii_for[player].move)
         managed_rumble(player, mv, monotonic_us());

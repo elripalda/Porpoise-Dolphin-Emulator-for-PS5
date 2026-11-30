@@ -51,6 +51,19 @@ void buttons(porpoise::pad::State &state, const porpoise::pad::WiiConfig &wii, c
              std::uint32_t pressed);
 /* The game's rumble for player 1, 0..255. */
 void set_rumble(std::uint8_t strength);
+/* 5.0 Beta 2: more than one Move, each read from the PS5 itself (no Move
+ * Management needed). Player 0 is player 1 (the same as take / set_rumble).
+ * want_player says player 2 to 4 is set up for a Move this poll: its Move is
+ * looked for while that keeps being said (the first call starts its thread).
+ * Moves go to players in the order they're found, player 1's first; a device
+ * one player has open isn't taken by another. Each player's ball gets its own
+ * color (player_ball: player 1's from Settings, the others the next ones free). */
+bool take_player(int player, Sample *out, int max, int &count, std::uint32_t &buttons);
+void want_player(int player);
+void set_rumble_player(int player, std::uint8_t strength);
+bool player_connected(int player);
+int player_battery(int player); /* as Status::battery */
+int player_ball(int player);    /* 0..kBallColors - 1 */
 /* The PS3 Eye on or off (Settings: PS3 Eye Camera). On, it's looked for every few
  * seconds, so it can be plugged in or out at any time. */
 void set_camera(bool on);

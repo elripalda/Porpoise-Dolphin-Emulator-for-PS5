@@ -53,6 +53,17 @@ bool take(Sample *, int, int &count, std::uint32_t &buttons)
     buttons = 0;
     return false;
 }
+bool take_player(int, Sample *, int, int &count, std::uint32_t &buttons)
+{
+    count = 0;
+    buttons = 0;
+    return false;
+}
+void want_player(int) {}
+void set_rumble_player(int, std::uint8_t) {}
+bool player_connected(int) { return false; }
+int player_battery(int) { return -1; }
+int player_ball(int) { return 0; }
 void buttons(porpoise::pad::State &, const porpoise::pad::WiiConfig &, const int *, std::uint32_t) {}
 void set_rumble(std::uint8_t) {}
 void set_camera(bool) {}
@@ -199,6 +210,26 @@ struct Shared
 std::mutex g_lock;
 Shared g;
 std::atomic<int> g_rumble{0};
+/* 5.0 Beta 2: players 2 to 4's Moves, read the same way (each its own thread,
+ * started the first time its player is set up for a Move). Slot 0 is player 1's
+ * (g above); g_more[k] is player k + 2's. */
+constexpr int kSlots = 4;
+Shared g_more[kSlots - 1];
+std::atomic<int> g_more_rumble[kSlots - 1];
+std::atomic<double> g_want_at[kSlots - 1];
+std::atomic<bool> g_more_started[kSlots - 1];
+/* The devices each slot has open, so another slot's search leaves them alone;
+ * the searches take turns. */
+std::atomic<int> g_claimed[kSlots] = {-1, -1, -1, -1};
+std::mutex g_find_lock;
+Shared &shared(int slot)
+{
+    return slot == 0 ? g : g_more[slot - 1];
+}
+int rumble_of(int slot)
+{
+    return (slot == 0 ? g_rumble : g_more_rumble[slot - 1]).load(std::memory_order_relaxed);
+}
 std::atomic<bool> g_started{false};
 /* When a screen last showed the camera's picture (camera_picture). */
 std::atomic<double> g_pic_at{-10.0};
@@ -233,11 +264,26 @@ struct Rgb
 {
     std::uint8_t r, g, b;
 };
-Rgb ball_now()
+/* A slot's color: player 1's is the one Settings picks; players 2 to 4 take the
+ * next of blue, red, green, magenta, cyan... that player 1 isn't using, so each
+ * ball (and the PS3 Eye's picture) tells them apart. */
+int slot_ball(int slot)
 {
-    if (now() < g_dark_until.load(std::memory_order_relaxed))
+    const int mine = std::clamp(g_ball.load(std::memory_order_relaxed), 0, kBallColors - 1);
+    if (slot <= 0)
+        return mine;
+    static constexpr int kOrder[kBallColors] = {1, 2, 3, 0, 4, 5, 6, 7};
+    int k = 0;
+    for (const int c : kOrder)
+        if (c != mine && ++k == slot)
+            return c;
+    return mine;
+}
+Rgb ball_now(int slot = 0)
+{
+    if (slot == 0 && now() < g_dark_until.load(std::memory_order_relaxed))
         return {0, 0, 0};
-    const BallColor &c = kBalls[std::clamp(g_ball.load(std::memory_order_relaxed), 0, kBallColors - 1)];
+    const BallColor &c = kBalls[slot_ball(slot)];
     return {c.r, c.g, c.b};
 }
 
@@ -264,6 +310,7 @@ struct Output
 {
     int fd = -1, hid = -1, dev = -1, user = -1;
     bool added = false; /* way 2's bus add done */
+    int slot = 0;       /* whose Move: its ball's color */
 };
 
 int out_ioctl(int fd, unsigned long request, int handle, void *buffer)
@@ -328,13 +375,13 @@ int send_way(Output &o, int way, std::uint8_t r, std::uint8_t gr, std::uint8_t b
 /* The light in the ball's color now (off while the camera notes the other lights). */
 int send_ball(Output &o, int way, int rumble, bool light, bool buzz)
 {
-    const Rgb c = ball_now();
+    const Rgb c = ball_now(o.slot);
     return send_way(o, way, c.r, c.g, c.b, rumble, light, buzz);
 }
 /* Which light is lit: the color, or 99 for off. */
-int ball_key()
+int ball_key(int slot = 0)
 {
-    return now() < g_dark_until.load(std::memory_order_relaxed) ? 99 : g_ball.load(std::memory_order_relaxed);
+    return slot == 0 && now() < g_dark_until.load(std::memory_order_relaxed) ? 99 : slot_ball(slot);
 }
 
 void load_way()
@@ -480,8 +527,9 @@ void close_device(int fd, int hid)
 /* The Move among the player's devices: every signed-in user, slot and type the
  * device bus answers for, each opened and kept only if its reports are a Move's
  * (no sticks: the four stick bytes sit at 0x7f). */
-bool find_move(int fd, int &user_out, int &hid_out, int &dev_out, bool &zcm2_out, std::string &table)
+bool find_move(int fd, int slot, int &user_out, int &hid_out, int &dev_out, bool &zcm2_out, std::string &table)
 {
+    std::lock_guard<std::mutex> turns(g_find_lock);
     std::int32_t users[17], nu = 0, u = -1;
     if (sceUserServiceGetInitialUser(&u) == 0 && u != -1)
         users[nu++] = u;
@@ -535,6 +583,15 @@ bool find_move(int fd, int &user_out, int &hid_out, int &dev_out, bool &zcm2_out
     {
         if (std::find(not_move, not_move + n_not_move, cand[k].dev) != not_move + n_not_move)
             continue;
+        bool taken = false;
+        for (int other = 0; other < kSlots; ++other)
+            taken |= other != slot && g_claimed[other].load() == cand[k].dev;
+        if (taken)
+        {
+            std::snprintf(part, sizeof part, " | %x: another player's", unsigned(cand[k].dev));
+            table += part;
+            continue;
+        }
         struct
         {
             std::int32_t device, kind, one;
@@ -590,6 +647,7 @@ bool find_move(int fd, int &user_out, int &hid_out, int &dev_out, bool &zcm2_out
             hid_out = hid;
             dev_out = cand[k].dev;
             zcm2_out = zcm2;
+            g_claimed[slot] = cand[k].dev;
             return true;
         }
         close_device(fd, hid);
@@ -598,31 +656,42 @@ bool find_move(int fd, int &user_out, int &hid_out, int &dev_out, bool &zcm2_out
     return false;
 }
 
-void *hid_main(void *)
+void *hid_main(void *arg)
 {
+    const int slot = int(reinterpret_cast<std::intptr_t>(arg));
+    Shared &gs = shared(slot);
+    if (slot == 0)
+    {
     load_way();
-    say("move: the device bus: module service %#x %#x, init %#x", sceSysmoduleLoadModuleInternal(0x8000001d),
+    say("move %d: the device bus: module service %#x %#x, init %#x", slot + 1, sceSysmoduleLoadModuleInternal(0x8000001d),
         sceSysmoduleLoadModuleInternal(0x8000001e), sceMbusInit());
+    }
     std::string last_table;
     double next_scan_log = 0;
     for (;;)
     {
+        /* Players 2 to 4: looked for only while their player is set up for a Move. */
+        if (slot > 0 && now() - g_want_at[slot - 1].load(std::memory_order_relaxed) > 3.0)
+        {
+            nap(1);
+            continue;
+        }
         const int fd = ::open("/dev/hid", O_RDONLY);
         if (fd < 0)
         {
-            say("move: /dev/hid didn't open (errno %d)", errno);
+            say("move %d: /dev/hid didn't open (errno %d)", slot + 1, errno);
             nap(10);
             continue;
         }
         int user = -1, hid = -1, dev = -1;
         bool zcm2 = false;
         std::string table;
-        if (!find_move(fd, user, hid, dev, zcm2, table))
+        if (!find_move(fd, slot, user, hid, dev, zcm2, table))
         {
             /* (each new answer, and the same one again every 30 s) */
             if (table != last_table || now() >= next_scan_log)
             {
-                say("move: no Move yet:%s", table.c_str());
+                say("move %d: no Move yet:%s", slot + 1, table.c_str());
                 last_table = table;
                 next_scan_log = now() + 30;
             }
@@ -630,20 +699,21 @@ void *hid_main(void *)
             nap(2);
             continue;
         }
-        say("move: found it:%s", table.c_str());
-        say("move: %s", zcm2 ? "the newer Move (CECH-ZCM2, micro-USB)" : "the first Move (CECH-ZCM1, mini-USB)");
-        say("move: opened as %#x for user %#x (device %#x); bus add %#x", unsigned(hid), unsigned(user),
+        say("move %d: found it:%s", slot + 1, table.c_str());
+        say("move %d: %s", slot + 1, zcm2 ? "the newer Move (CECH-ZCM2, micro-USB)" : "the first Move (CECH-ZCM1, mini-USB)");
+        say("move %d: opened as %#x for user %#x (device %#x); bus add %#x", slot + 1, unsigned(hid), unsigned(user),
             unsigned(dev), unsigned(sceMbusAddHandle(5, user, hid)));
         Output out;
         out.fd = fd;
         out.hid = hid;
         out.dev = dev;
         out.user = user;
+        out.slot = slot;
         {
             /* A short buzz: the Move says hello (the way kept from the check, else the first). */
             const int way = g_way.load(std::memory_order_relaxed);
             const int r = send_ball(out, way, 160, true, true);
-            say("move: light and rumble, way %d -> %#x", way, unsigned(r));
+            say("move %d: light and rumble, way %d -> %#x", slot + 1, way, unsigned(r));
             usleep(300000);
             send_ball(out, way, 0, false, true);
         }
@@ -651,12 +721,12 @@ void *hid_main(void *)
          * plain notices came up as "Debug:".) */
         bool low_told = false;
 
-        static std::uint8_t buf[0x400];
+        std::uint8_t buf[0x400]; /* (each slot's thread its own) */
         std::int32_t flag = 0;
         int errors = 0, sent_rumble = -1;
         bool rumble_told = false;
         double next_light = now() + 1.5, next_stats = now() + 10, last_read = now();
-        int lit_key = ball_key();
+        int lit_key = ball_key(slot);
         double period = 1.0 / 88; /* between reports (about 88 a second), learnt */
         long reports = 0;
         /* The gyroscope's scale and direction, learnt from how fast gravity turns in
@@ -687,14 +757,14 @@ void *hid_main(void *)
             {
                 if (++errors > 100)
                 {
-                    say("move: reads stopped (%#x); looking for it again", unsigned(n));
+                    say("move %d: reads stopped (%#x); looking for it again", slot + 1, unsigned(n));
                     break;
                 }
                 usleep(20000);
                 continue;
             }
             errors = 0;
-            if (g_check_start.exchange(false))
+            if (slot == 0 && g_check_start.exchange(false))
             {
                 check_way = 1;
                 check_phase = 0;
@@ -703,14 +773,14 @@ void *hid_main(void *)
                 g_check_result = 0;
                 g_check_yes = false;
                 g_check_stop = false;
-                say("move: the light and rumble check");
+                say("move %d: the light and rumble check", slot + 1);
             }
             if (check_way > 0)
             {
                 if (g_check_stop.exchange(false))
                 {
                     send_way(out, check_way, 0, 0, 0, 0, true, true);
-                    say("move: check stopped at way %d", check_way);
+                    say("move %d: check stopped at way %d", slot + 1, check_way);
                     check_way = 0;
                     g_check = 0;
                     sent_rumble = -1;
@@ -721,7 +791,7 @@ void *hid_main(void *)
                     g_way = check_way;
                     save_way(check_way);
                     g_check_result = check_way;
-                    say("move: the player saw way %d: kept", check_way);
+                    say("move %d: the player saw way %d: kept", slot + 1, check_way);
                     send_ball(out, check_way, 0, true, true);
                     check_way = 0;
                     g_check = 0;
@@ -734,7 +804,7 @@ void *hid_main(void *)
                     if (check_phase == 0)
                     {
                         const int r = send_way(out, check_way, 0, 255, 0, 200, true, true);
-                        say("move: check way %d -> %#x", check_way, unsigned(r));
+                        say("move %d: check way %d -> %#x", slot + 1, check_way, unsigned(r));
                         check_phase = 1;
                     }
                     else if (check_phase == 1 && e > 0.7)
@@ -758,7 +828,7 @@ void *hid_main(void *)
                         }
                         else
                         {
-                            say("move: check: the player saw none of the ways");
+                            say("move %d: check: the player saw none of the ways", slot + 1);
                             check_way = 0;
                             g_check = 0;
                             g_check_result = -1;
@@ -772,18 +842,18 @@ void *hid_main(void *)
             {
                 /* The light keeps lit (the Move turns it off without one), and the rumble. */
                 const int way = g_way.load(std::memory_order_relaxed);
-                const int rumble = g_rumble.load(std::memory_order_relaxed);
+                const int rumble = rumble_of(slot);
                 if (rumble != sent_rumble)
                 {
                     const int r = send_ball(out, way, rumble, false, true);
                     if (sent_rumble < 0 || (rumble > 0 && !rumble_told))
                     {
-                        say("move: game rumble %d, way %d -> %#x", rumble, way, unsigned(r));
+                        say("move %d: game rumble %d, way %d -> %#x", slot + 1, rumble, way, unsigned(r));
                         rumble_told = rumble > 0;
                     }
                     sent_rumble = rumble;
                 }
-                const int key = ball_key();
+                const int key = ball_key(slot);
                 if (t >= next_light || key != lit_key)
                 {
                     send_ball(out, way, sent_rumble < 0 ? 0 : sent_rumble, true, false);
@@ -843,7 +913,7 @@ void *hid_main(void *)
                                 gyro_scale = k;
                                 if (!scale_told)
                                 {
-                                    say("move: the gyroscope: %.3f of the guess (%s)", k / kNominal,
+                                    say("move %d: the gyroscope: %.3f of the guess (%s)", slot + 1, k / kNominal,
                                         k < 0 ? "turned round" : "as is");
                                     scale_told = true;
                                 }
@@ -884,23 +954,23 @@ void *hid_main(void *)
                         sm.gyro[0] = wx;
                         sm.gyro[1] = wz;
                         sm.gyro[2] = -wy;
-                        g.ring[(g.head + g.count) % 512] = sm;
-                        if (g.count < 512)
-                            ++g.count;
+                        gs.ring[(gs.head + gs.count) % 512] = sm;
+                        if (gs.count < 512)
+                            ++gs.count;
                         else
-                            g.head = (g.head + 1) % 512;
+                            gs.head = (gs.head + 1) % 512;
                     }
                 }
-                g.connected = true;
-                g.buttons = decode(newest);
-                g.trigger = newest[5];
-                g.battery = battery_level(newest[12]);
-                g.at = t;
-                if (g.battery >= 0 && g.battery <= 1 && !low_told)
+                gs.connected = true;
+                gs.buttons = decode(newest);
+                gs.trigger = newest[5];
+                gs.battery = battery_level(newest[12]);
+                gs.at = t;
+                if (gs.battery >= 0 && gs.battery <= 1 && !low_told)
                 {
                     low_told = true;
                     if (!ui_up() && porpoise::notify::rich_state() == 1)
-                        porpoise::notify::rich("PlayStation Move", "Battery low", "", porpoise::notify::Sound::Default);
+                        porpoise::notify::rich(slot == 0 ? "PlayStation Move" : "PlayStation Move (another player)", "Battery low", "", porpoise::notify::Sound::Default);
                 }
             }
             {
@@ -916,10 +986,10 @@ void *hid_main(void *)
                 std::uint32_t b;
                 {
                     std::lock_guard<std::mutex> lock(g_lock);
-                    b = g.buttons;
+                    b = gs.buttons;
                 }
-                say("move: %ld reports in 10 s (every %.1f ms); buttons %03x; gyroscope %.3f of the guess; "
-                    "strongest swing %.1f g; 1 g is %.0f counts",
+                say("move %d: %ld reports in 10 s (every %.1f ms); buttons %03x; gyroscope %.3f of the guess; "
+                    "strongest swing %.1f g; 1 g is %.0f counts", slot + 1,
                     reports, period * 1000, b, gyro_scale / kNominal, peak, g_counts);
                 reports = 0;
                 peak = 0;
@@ -935,8 +1005,9 @@ void *hid_main(void *)
         }
         {
             std::lock_guard<std::mutex> lock(g_lock);
-            g.connected = false;
+            gs.connected = false;
         }
+        g_claimed[slot] = -1;
         sceMbusRemoveHandle(5, hid);
         close_device(fd, hid);
         ::close(fd);
@@ -1189,7 +1260,7 @@ void start()
     if (g_started.exchange(true))
         return;
     pthread_t t{};
-    if (pthread_create(&t, nullptr, hid_main, nullptr) == 0)
+    if (pthread_create(&t, nullptr, hid_main, reinterpret_cast<void *>(std::intptr_t{0})) == 0)
         pthread_detach(t);
     /* The PS3 Eye isn't needed for the pointer (the Move's own motion is): it's
      * looked for while Settings has it on (set_camera), or the file
@@ -1277,23 +1348,74 @@ bool camera_picture(std::uint8_t *rgba, unsigned &seq)
     return true;
 }
 
-bool take(Sample *out, int max, int &count, std::uint32_t &pressed)
+bool take_player(int player, Sample *out, int max, int &count, std::uint32_t &pressed)
 {
-    std::lock_guard<std::mutex> lock(g_lock);
     count = 0;
     pressed = 0;
-    if (!g.connected || now() - g.at > 0.5)
+    if (player < 0 || player >= kSlots)
+        return false;
+    std::lock_guard<std::mutex> lock(g_lock);
+    Shared &x = shared(player);
+    if (!x.connected || now() - x.at > 0.5)
         return false;
     /* The newest ones when there are more than max. */
-    while (g.count > max)
+    while (x.count > max)
     {
-        g.head = (g.head + 1) % 512;
-        --g.count;
+        x.head = (x.head + 1) % 512;
+        --x.count;
     }
-    for (; g.count > 0; --g.count, g.head = (g.head + 1) % 512)
-        out[count++] = g.ring[g.head];
-    pressed = g.buttons;
+    for (; x.count > 0; --x.count, x.head = (x.head + 1) % 512)
+        out[count++] = x.ring[x.head];
+    pressed = x.buttons;
     return true;
+}
+
+bool take(Sample *out, int max, int &count, std::uint32_t &pressed)
+{
+    return take_player(0, out, max, count, pressed);
+}
+
+void want_player(int player)
+{
+    if (player <= 0 || player >= kSlots || !g_started.load())
+        return;
+    g_want_at[player - 1].store(now(), std::memory_order_relaxed);
+    if (g_more_started[player - 1].exchange(true))
+        return;
+    pthread_t t{};
+    if (pthread_create(&t, nullptr, hid_main, reinterpret_cast<void *>(std::intptr_t{player})) == 0)
+        pthread_detach(t);
+}
+
+void set_rumble_player(int player, std::uint8_t strength)
+{
+    if (player == 0)
+        g_rumble.store(strength, std::memory_order_relaxed);
+    else if (player > 0 && player < kSlots)
+        g_more_rumble[player - 1].store(strength, std::memory_order_relaxed);
+}
+
+bool player_connected(int player)
+{
+    if (player < 0 || player >= kSlots)
+        return false;
+    std::lock_guard<std::mutex> lock(g_lock);
+    const Shared &x = shared(player);
+    return x.connected && now() - x.at < 0.5;
+}
+
+int player_battery(int player)
+{
+    if (player < 0 || player >= kSlots)
+        return -1;
+    std::lock_guard<std::mutex> lock(g_lock);
+    const Shared &x = shared(player);
+    return x.connected && now() - x.at < 0.5 ? x.battery : -1;
+}
+
+int player_ball(int player)
+{
+    return slot_ball(std::clamp(player, 0, kSlots - 1));
 }
 
 void buttons(State &s, const WiiConfig &wii, const int *retro, std::uint32_t pressed)

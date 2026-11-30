@@ -5282,7 +5282,10 @@ void App::draw_hub_player(double time)
                 lines.push_back({0, tr("DualSense"), pad_here ? tr("On") : tr("Not signed in"), pad_here});
             if (move)
                 lines.push_back({2, tr("PlayStation Move"),
-                                 link >= 2 ? tr("Connected through Move Management") : tr("Waiting for Move Management"),
+                                 link == 2   ? tr("Connected to the PS5") + " (" +
+                                                     tr(porpoise::move::ball_name(porpoise::move::player_ball(p))) + ")"
+                                 : link == 3 ? tr("Connected through Move Management")
+                                             : tr("Waiting for it (PS5 or Move Management)"),
                                  link >= 2});
             if (hold == HoldMoveNav)
                 lines.push_back({9, tr("Navigation"), nav >= 2 ? tr("Connected") : tr("Waiting for Move Management"), nav >= 2});
@@ -5322,9 +5325,8 @@ void App::draw_hub_player(double time)
             }
             else
             {
-                steps.push_back(tr("Start Move Management by REXCRAFT88 with your payload loader."));
-                steps.push_back(trf("Open its page on your phone (your PS5's address, port 8095) and give the Move to {who}.",
-                                    {{"who", pname}}));
+                steps.push_back(tr("Pair the Move to the PS5 and press its PS button. Moves join in the order they turn on, Player 1's first."));
+                steps.push_back(tr("Or use Move Management by REXCRAFT88: open its page on your phone (port 8095) and give the Move to this player."));
                 if (hold == HoldMoveNav)
                     steps.push_back(trf("Give the Navigation controller to {who} too.", {{"who", pname}}));
                 else if (hold == HoldMoveDualSense)
