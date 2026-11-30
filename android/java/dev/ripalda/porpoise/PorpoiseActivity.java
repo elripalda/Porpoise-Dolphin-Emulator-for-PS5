@@ -182,13 +182,6 @@ public class PorpoiseActivity extends SDLActivity {
         sInstance = this;
         sStorageAnswered = true; /* the app asked already */
         dev.ripalda.porpoise.app.Ui.fonts(this);
-        if (getIntent() == null || getIntent().getStringExtra("rom") == null) {
-            /* Opened without a game (an old shortcut): the app instead. */
-            super.onCreate(savedInstanceState);
-            startActivity(new Intent(this, dev.ripalda.porpoise.app.LauncherActivity.class));
-            finish();
-            return;
-        }
         super.onCreate(savedInstanceState);
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
